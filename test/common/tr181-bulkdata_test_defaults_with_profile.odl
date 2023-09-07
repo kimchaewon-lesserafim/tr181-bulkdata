@@ -1,0 +1,42 @@
+%populate {
+    object BulkData {
+        parameter Enable = true;
+        parameter ParameterWildCardSupported = false;
+        parameter EncodingTypes = "JSON,CSV";
+        parameter MaxNumberOfProfiles = 10;
+        parameter MinReportingInterval = 3;
+        parameter MaxNumberOfParameterReferences = 50;
+        parameter Protocols = "MQTT,USPEventNotif,HTTP";
+        
+        object Profile {
+            instance add("simple_profile") {
+                parameter Enable = true;
+                parameter Protocol = "USPEventNotif";
+                parameter ReportingInterval = 5;
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+               }
+                object JSONEncoding {
+                    parameter ReportFormat = "NameValuePair";
+               }
+            }
+            instance add("second_simple_profile") {
+                parameter Enable = true;
+                parameter Protocol = "USPEventNotif";
+                parameter ReportingInterval = 86400;
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+               }
+                object JSONEncoding {
+                    parameter ReportFormat = "NameValuePair";
+               }
+            }
+        }
+    }
+}

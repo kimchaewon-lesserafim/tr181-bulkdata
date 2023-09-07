@@ -1,0 +1,9 @@
+%config {
+    %global needs-time-sync = true;
+}
+
+%define {
+    object Time {
+        string Status;
+    }
+}

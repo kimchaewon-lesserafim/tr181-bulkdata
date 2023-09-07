@@ -1,0 +1,19 @@
+%populate {
+    object BulkData {
+        parameter Enable = true;
+        parameter ParameterWildCardSupported = false;
+        object Profile {
+            instance add("simple_profile") {
+                parameter Enable = true;
+                parameter Protocol = "USPEventNotif";
+                parameter ReportingInterval = 5;
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+               }
+            }
+        }
+    }
+}

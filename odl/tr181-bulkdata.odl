@@ -1,0 +1,67 @@
+#include "mod_sahtrace.odl";
+#include "global_amxb_timeouts.odl";
+
+%config {
+    // Application name
+    name = "tr181-bulkdata";
+
+    // main files
+    defaults_dir = "${name}_defaults/";
+
+    // Other options
+    sahtrace = {
+        type = "syslog",
+        level = "${default_log_level}"
+    };
+    trace-zones = {
+        "bulkdata" = "${default_trace_zone_level}",
+        "profile" = "${default_trace_zone_level}",
+        "events" = "${default_trace_zone_level}",
+        "parameter" = "${default_trace_zone_level}",
+        "csv_encoding" = "${default_trace_zone_level}",
+        "json_encoding" = "${default_trace_zone_level}",
+        "http" = "${default_trace_zone_level}",
+        "mqtt" = "${default_trace_zone_level}",
+        "request_uri_parameter" = "${default_trace_zone_level}",
+        "actions" = "${default_trace_zone_level}"
+    };
+    mqtt-socket-dir = "/var/run/imtp/";
+    needs-time-sync = true;
+
+    odl = {
+        dm-load = true,
+        load-dm-events = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 5000,
+        dm-defaults = "${defaults_dir}",
+        directory = "${storage-path}/odl"
+    };
+}
+
+import "${name}.so" as "${name}";
+import "mod-dmext.so";
+
+#include "${name}_prefix.odl";
+include "${name}_definition.odl";
+
+%define {
+    entry-point tr181-bulkdata.bulkdata_main;
+}
+
+%populate {
+    on event "dm:object-changed" call bulkdata_enable_changed
+        filter 'path == "${prefix_}BulkData." && contains("parameters.Enable")';
+
+    on event "dm:object-changed" call bulkdata_profile_enable_changed
+        filter 'path matches "${prefix_}BulkData\.Profile\..+\." && contains("parameters.Enable")';
+
+    on event "dm:instance-added" call bulkdata_profile_added
+        filter 'path == "${prefix_}BulkData.Profile." && parameters.Enable == true';
+
+    on event "dm:object-changed" call bulkdata_profile_reporting_interval_changed
+        filter 'path matches "${prefix_}BulkData\.Profile\..+\." && contains("parameters.ReportingInterval")';
+
+    on event "dm:object-changed" call bulkdata_profile_time_reference_changed
+        filter 'path matches "${prefix_}BulkData\.Profile\..+\." && contains("parameters.TimeReference")';
+}

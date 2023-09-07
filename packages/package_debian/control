@@ -1,0 +1,12 @@
+Source: tr181-bulkdata
+Section: devel
+Priority: optional
+Maintainer: samuel.toledano <samuel.toledano@softathome.com>
+
+Package: tr181-bulkdata
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: Amx Based tr181 bulkdata
+ Ambiorix Based TR-181 BulkData
+
+ 

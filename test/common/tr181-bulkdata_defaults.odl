@@ -1,0 +1,272 @@
+%populate {
+    object "${prefix_}BulkData" {
+        parameter 'Enable' = true;
+        parameter 'EncodingTypes' = "JSON,CSV";
+        parameter 'MaxNumberOfProfiles' = 10;
+        parameter 'MinReportingInterval' = 3;
+        parameter 'MaxNumberOfParameterReferences' = 10;
+        parameter 'ParameterWildCardSupported' = true;
+        parameter 'Protocols' = "MQTT,USPEventNotif,HTTP";
+        
+        object 'Profile' {
+            instance add (0, "HTTP_POST") {
+                parameter 'Name' = "HTTP_POST";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "JSON";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10000;
+
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "POST";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'Password' = "";
+                    parameter 'Username' = "";
+                    parameter 'PersistAcrossReboot' = 0;
+                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://postman-echo.com/post/";
+                    parameter 'UseDateHeader' = 1;
+                    parameter 'CACertificate' = "";
+
+                }
+                object 'JSONEncoding' {
+                    parameter 'ReportFormat' = "ObjectHierarchy";
+                    parameter 'ReportTimestamp' = "Unix-Epoch";
+                }
+                object 'Parameter' {
+                    instance add (0, "Param") {
+                        parameter 'Name' = "LocaAgentMTP";
+                        parameter 'Reference' = "LocalAgent.Controller.1.MTP.1.";
+                    }
+                }
+            }
+
+
+            instance add (0, "HTTP_PUT") {
+                parameter 'Name' = "HTTP_PUT";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "JSON";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "PUT";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'Password' = "";
+                    parameter 'Username' = "";
+                    parameter 'PersistAcrossReboot' = 0;
+                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://postman-echo.com/put/";
+                    parameter 'UseDateHeader' = 1;
+                    parameter 'CACertificate' = "";
+                }
+                object 'JSONEncoding' {
+                    parameter 'ReportFormat' = "ObjectHierarchy";
+                    parameter 'ReportTimestamp' = "Unix-Epoch";
+                }
+                object 'Parameter' {
+                    instance add (0, "Param") {
+                        parameter 'Name' = "LocaAgentMTP";
+                        parameter 'Reference' = "LocalAgent.Controller.1.MTP.1.";
+                    }
+                }
+            }
+
+
+            instance add (0, "HTTP_POST_CA") {
+                parameter 'Name' = "HTTP_POST_CA";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "JSON";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "POST";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'Password' = "";
+                    parameter 'Username' = "";
+                    parameter 'PersistAcrossReboot' = 0;
+                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://httpbin.org/post";
+                    parameter 'UseDateHeader' = 1;
+                    parameter 'CACertificate' = "/cfg/certificates/httpBinCertification.pem";
+                }
+                
+                object 'JSONEncoding' {
+                    parameter 'ReportFormat' = "ObjectHierarchy";
+                    parameter 'ReportTimestamp' = "Unix-Epoch";
+                }
+                object 'Parameter' {
+                    instance add (0, "Param") {
+                        parameter 'Name' = "LocaAgentMTP";
+                        parameter 'Reference' = "LocalAgent.Controller.1.MTP.1.";
+                    }
+                }
+            }
+
+            instance add (0, "HTTP_PUT_CA") {
+                parameter 'Name' = "HTTP_PUT_CA";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "JSON";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "PUT";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'Password' = "";
+                    parameter 'Username' = "";
+                    parameter 'PersistAcrossReboot' = 0;
+                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://httpbin.org/put";
+                    parameter 'UseDateHeader' = 1;
+                    parameter 'CACertificate' = "/cfg/certificates/httpBinCertification.pem";
+
+                }
+                object 'JSONEncoding' {
+                    parameter 'ReportFormat' = "ObjectHierarchy";
+                    parameter 'ReportTimestamp' = "Unix-Epoch";
+                }
+                object 'Parameter' {
+                    instance add (0, "Param") {
+                        parameter 'Name' = "LocaAgentMTP";
+                        parameter 'Reference' = "LocalAgent.Controller.1.MTP.1.";
+                    }
+                }
+            }
+
+
+            instance add (0, "HTTP_POST_CSV") {
+                parameter 'Name' = "HTTP_POST_CSV";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "CSV";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "POST";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'Password' = "";
+                    parameter 'Username' = "";
+                    parameter 'PersistAcrossReboot' = 0;
+                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://postman-echo.com/post/";
+                    parameter 'UseDateHeader' = 1;
+                    parameter 'CACertificate' = "";
+
+                }
+                object 'Parameter' {
+                    instance add (0, "Param") {
+                        parameter 'Name' = "Subscription";
+                        parameter 'Reference' = "MQTT.Client.1.Subscription.";
+                    }
+                }
+            }
+            instance add (0, "HTTP_POST_CSV_ParameterPerColumn") {
+                parameter 'Name' = "HTTP_POST_CSV_ParameterPerColumn";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "CSV";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "POST";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'Password' = "";
+                    parameter 'Username' = "";
+                    parameter 'PersistAcrossReboot' = 0;
+                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://postman-echo.com/post/";
+                    parameter 'UseDateHeader' = 1;
+                    parameter 'CACertificate' = "";
+
+                }
+                object 'Parameter' {
+                    instance add (0, "Param38") {
+                        parameter 'Name' = "Greeter-38-MSG";
+                        parameter 'Reference' = "Greeter.History.38.Message";
+                    }
+                    instance add (0, "Param46") {
+                        parameter 'Name' = "Greeter-46-MSG";
+                        parameter 'Reference' = "Greeter.History.38.Message";
+                    }
+                }
+            }
+        }
+    }
+}
