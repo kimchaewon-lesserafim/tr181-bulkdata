@@ -1,0 +1,198 @@
+tr181-bulkdata (0.7.0) unstable; urgency=medium
+
+  * - TR181 Bulkdata sending report over HTTP/HTTPS
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 25 Mar 2025 12:48:10 +0000
+
+tr181-bulkdata (0.6.4) unstable; urgency=medium
+
+  * CI: Disable squashing of open source commits
+  * [AMX] Disable commit squashing
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 Sep 2024 05:52:00 +0000
+
+tr181-bulkdata (0.6.3) unstable; urgency=medium
+
+  * - [amx] Failing to restart processes with init scripts
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 29 Jul 2024 06:09:42 +0000
+
+tr181-bulkdata (0.6.2) unstable; urgency=medium
+
+  * Make amxb timeouts configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 10 Apr 2024 10:03:52 +0000
+
+tr181-bulkdata (0.6.1) unstable; urgency=medium
+
+  * [ACS] [USP] [DC] change ReportFormat to ObjectHierarchy does not change the output format
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 20 Mar 2024 21:29:57 +0000
+
+tr181-bulkdata (0.6.0) unstable; urgency=medium
+
+  * [Events Log][System] Miscellaneous
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 20 Mar 2024 21:13:20 +0000
+
+tr181-bulkdata (0.5.0) unstable; urgency=medium
+
+  * Add tr181-device proxy odl files to components
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 05 Feb 2024 16:23:03 +0000
+
+tr181-bulkdata (0.4.1) unstable; urgency=medium
+
+  * Validate the reason a validation function is called
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 24 Jan 2024 09:21:24 +0000
+
+tr181-bulkdata (0.4.0) unstable; urgency=medium
+
+  * Add tr181-device proxy odl files to components
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 17 Jan 2024 09:34:34 +0000
+
+tr181-bulkdata (0.3.16) unstable; urgency=medium
+
+  * Add opensource license
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 09 Jan 2024 15:48:58 +0000
+
+tr181-bulkdata (0.3.15) unstable; urgency=medium
+
+  *  All applications using sahtrace logs should use default log levels
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 13 Oct 2023 14:11:31 +0000
+
+tr181-bulkdata (0.3.14) unstable; urgency=medium
+
+  * BulkData.Profile.{i}.Controller needs to be reboot persistent
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 22 Sep 2023 11:15:38 +0000
+
+tr181-bulkdata (0.3.13) unstable; urgency=medium
+
+  * Make component available on gitlab.softathome.com
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Sep 2023 12:55:32 +0000
+
+tr181-bulkdata (0.3.12) unstable; urgency=medium
+
+  * [ACS] Data collections resets and does not follow the initial time interval set after the RG reboots
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 04 Aug 2023 08:34:57 +0000
+
+tr181-bulkdata (0.3.11) unstable; urgency=medium
+
+  * [BulkData] Adapt bulkdata to new IMTP APIs
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Jul 2023 12:07:44 +0000
+
+tr181-bulkdata (0.3.10) unstable; urgency=medium
+
+  * Init script has no shutdown function
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 05 Jul 2023 07:14:59 +0000
+
+tr181-bulkdata (0.3.9) unstable; urgency=medium
+
+  * Default JSON ReportFormat is NameValuePair
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Apr 2023 09:49:31 +0000
+
+tr181-bulkdata (0.3.8) unstable; urgency=medium
+
+  * [AMX] BulkData segfault when profile is deleted
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Apr 2023 06:55:58 +0000
+
+tr181-bulkdata (0.3.7) unstable; urgency=medium
+
+  * [KPN][SW2] sah_amx_tr181_bulkdata doc gen error
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 21 Mar 2023 12:31:34 +0000
+
+tr181-bulkdata (0.3.6) unstable; urgency=medium
+
+  * Documentation generation is failing when extra default files are added
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 28 Feb 2023 12:17:36 +0000
+
+tr181-bulkdata (0.3.5) unstable; urgency=medium
+
+  * [KPN][SW2] sah_amx_tr181_bulkdata doc gen error
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 22 Feb 2023 11:53:32 +0000
+
+tr181-bulkdata (0.3.4) unstable; urgency=medium
+
+  * [KPN SW2][Security]Restrict ACL of admin user
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Jan 2023 10:30:57 +0000
+
+tr181-bulkdata (0.3.3) unstable; urgency=medium
+
+  * [AMX][BulkData] Extend documentation
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 27 Oct 2022 13:29:28 +0000
+
+tr181-bulkdata (0.3.2) unstable; urgency=medium
+
+  * [AMX][BulkData] Don't disable profile in start function
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 27 Oct 2022 10:09:38 +0000
+
+tr181-bulkdata (0.3.1) unstable; urgency=medium
+
+  * Push! event has exclamation mark
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 26 Oct 2022 07:38:02 +0000
+
+tr181-bulkdata (0.3.0) unstable; urgency=medium
+
+  * [amx][bulkdata] Add support for MQTT communication in Bulkdata profiles
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 24 Oct 2022 07:12:26 +0000
+
+tr181-bulkdata (0.2.4) unstable; urgency=medium
+
+  * - Implement Device.BulkData.Profile.{i}.ForceCollection() and Device.BulkData.Profile.{i}.Push! event
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Oct 2022 11:02:18 +0000
+
+tr181-bulkdata (0.2.3) unstable; urgency=medium
+
+  * Improve plugin boot order
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 13 Oct 2022 08:46:50 +0000
+
+tr181-bulkdata (0.2.2) unstable; urgency=medium
+
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 14 Jul 2022 15:07:24 +0000
+
+tr181-bulkdata (0.2.1) unstable; urgency=medium
+
+  * [GetDebugInformation] Add data model debuginfo in component services
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 24 Mar 2022 10:52:16 +0000
+
+tr181-bulkdata (0.2.0) unstable; urgency=medium
+
+  * FIG-2089 - [Standalone] Implement Ambiorix based BulkData manager
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 11 Feb 2022 12:52:28 +0000
+
+None (0.1.0) unstable; urgency=medium
+
+  * [Standalone] Implement Ambiorix based BulkData manager
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 22 Dec 2021 10:08:53 +0000
+
+tr181-bulkdata (0.0.0) unstable; urgency=medium
+
+  * Initial release
+
+ -- Samuel Toledano <samuel.toledano@softathome.com>  Tue Dec 7 21:50:52 2021 +0100
+ 

@@ -1,0 +1,33 @@
+%config {
+    import-dirs = [
+         ".",
+         "/usr/lib/amx/modules"
+    ];
+
+    include-dirs = [
+        ".",
+        "../../odl"
+    ];
+    mqtt-socket-dir = "/tmp/";
+}
+
+import "mod-dmext.so";
+
+include "../../odl/tr181-bulkdata_definition.odl";
+
+%populate {
+    on event "dm:object-changed" call bulkdata_enable_changed
+        filter 'path == "BulkData." && contains("parameters.Enable")';
+
+    on event "dm:object-changed" call bulkdata_profile_enable_changed
+        filter 'path matches "BulkData\.Profile\..+\." && contains("parameters.Enable")';
+
+    on event "dm:instance-added" call bulkdata_profile_added
+        filter 'path == "BulkData.Profile." && parameters.Enable == true';
+
+    on event "dm:object-changed" call bulkdata_profile_reporting_interval_changed
+        filter 'path matches "BulkData\.Profile\..+\." && contains("parameters.ReportingInterval")';
+
+    on event "dm:object-changed" call bulkdata_profile_time_reference_changed
+        filter 'path matches "BulkData\.Profile\..+\." && contains("parameters.TimeReference")';
+}

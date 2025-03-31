@@ -1,0 +1,121 @@
+name: tr181-bulkdata
+short_description: "Implementation of Device.BulkData of the TR-181 datamodel"
+long_description: ""
+
+type: plugin
+category: amx
+
+urls:
+  opensource: "https://gitlab.com/prpl-foundation/components/core/plugins/tr181-bulkdata"
+
+licenses:
+- name: "BSD-2-Clause-Patent"
+
+configs:
+  CONFIG_SAH_AMX_TR181_BULKDATA:
+    super: True
+    default: y
+    type: bool
+    description: "Build the TR-181 compatible bulkdata plugin"
+  CONFIG_SAH_AMX_TR181_BULKDATA_START_ORDER:
+    depends: SAH_AMX_TR181_BULKDATA
+    default: 90
+    type: int
+    description: "TR-181 BulkData plugin start up order"
+  CONFIG_SAH_AMX_TR181_BULKDATA_STOP_ORDER:
+    depends: SAH_AMX_TR181_BULKDATA
+    default: 88
+    type: int
+    description: "TR-181 BulkData plugin shut down order"
+
+makefiles:
+  compile:
+    - directory: "src"
+  clean:
+    - directory: "src"
+    - directory: "test"
+    - directory: "doc"
+  doc:
+    - directory: "doc"
+      target: "doc"
+  test:
+    - directory: "test"
+      target: "run"
+    - directory: "test"
+      target: "coverage"
+doc:
+  parser: "amx"
+  odl:
+    - odl/$(COMPONENT).odl
+
+artifacts:
+  - source: "output/$(MACHINE)/object/$(COMPONENT).so"
+    destination: "/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so"
+    permissions: "0755"
+    version: False
+  - source: "odl/$(COMPONENT).odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT).odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_definition.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_defaults/$(COMPONENT)_defaults.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/$(COMPONENT)_defaults.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_prefix.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_prefix.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_mapping.odl"
+    destination: "/etc/amx/tr181-device/extensions/01_device-bulkdata_mapping.odl"
+    permissions: "0644"
+  - source: "$(BINDIR)/amxrt"
+    destination: "$(BINDIR)/$(COMPONENT)"
+    symbolic: "True"
+  - source: "scripts/$(COMPONENT).sh"
+    destination: "$(INITDIR)/$(COMPONENT)"
+    permissions: "0755"
+    debug:
+      order: $(CONFIG_SAH_AMX_TR181_BULKDATA_START_ORDER)
+    init:
+      start: $(CONFIG_SAH_AMX_TR181_BULKDATA_START_ORDER)
+      stop: $(CONFIG_SAH_AMX_TR181_BULKDATA_STOP_ORDER)
+
+dependencies:
+  compile:
+  - name: "libamxc"
+    min: "*"
+  - name: "libamxj"
+    min: "*"
+  - name: "libamxp"
+    min: "*"
+  - name: "libamxd"
+    min: "*"
+  - name: "libamxb"
+    min: "*"
+  - name: "libamxo"
+    min: "*"
+  - name: "libsahtrace"
+    min: "*"
+  - name: "libimtp"
+    min: "*"
+  - name: "mod-dmext"
+    min: "*"
+  - name: "libfiletransfer"
+    min: "*"
+  - name: "zlib"
+    min: "*"
+
+  runtime:
+  - name: "libamxc"
+  - name: "libamxj"
+  - name: "libamxp"
+  - name: "libamxd"
+  - name: "libamxb"
+  - name: "libamxo"
+  - name: "libsahtrace"
+  - name: "libimtp"
+  - name: "mod-dmext"
+  - name: "amxrt"
+  - name: "mod-amxb-usp"
+  - name: "libfiletransfer"
+  - name: "zlib"

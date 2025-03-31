@@ -1,0 +1,17 @@
+%define {
+    %persistent object MQTT {
+        %persistent object Client[] {
+            %unique %key string Alias;
+            bool Enable = false;
+            %protected uint32 CreateListenSocket(%in %mandatory %strict string uri);
+        }
+    }
+}
+
+%populate {
+    object MQTT.Client {
+        instance add (0, "test-client") {
+            parameter Enable = false;
+        }
+    }
+}

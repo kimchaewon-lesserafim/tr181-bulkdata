@@ -1,0 +1,5 @@
+%populate {
+    object BulkData {
+        parameter Enable = true;
+    }
+}
