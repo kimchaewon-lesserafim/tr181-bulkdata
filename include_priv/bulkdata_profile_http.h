@@ -62,7 +62,7 @@ extern "C"
 
 typedef struct {
     char* alias;
-    char* url;
+    amxc_string_t* url;
     char* username;
     char* password;
     char* method;

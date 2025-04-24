@@ -39,6 +39,16 @@
                     parameter 'URL' = "https://postman-echo.com/post/";
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "";
+                    object 'RequestURIParameter' {
+                        instance add (0, "time") {
+                            parameter 'Name' = "time";
+                            parameter 'Reference' = "Device.Time.Enable";
+                        }
+                        instance add (0, "mqc") {
+                            parameter 'Name' = "mqc";
+                            parameter 'Reference' = "MQTT.Client.test-client.Enable";
+                        }
+                    }
 
                 }
                 object 'JSONEncoding' {

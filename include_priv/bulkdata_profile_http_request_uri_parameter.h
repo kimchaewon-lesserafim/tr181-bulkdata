@@ -63,6 +63,7 @@ extern "C"
 amxd_object_t* bulkdata_get_request_uri_parameter_object(amxd_object_t* http);
 const cstring_t bulkdata_request_uri_parameter_get_name(amxd_object_t* request_uri_parameter);
 const cstring_t bulkdata_request_uri_parameter_get_reference(amxd_object_t* request_uri_parameter);
+int bulkdata_request_uri_parameter_get_full_url(amxd_object_t* request_uri_parameter, amxc_string_t* url);
 
 #ifdef __cplusplus
 }

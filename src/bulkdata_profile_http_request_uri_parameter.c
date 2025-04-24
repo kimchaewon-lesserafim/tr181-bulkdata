@@ -52,10 +52,111 @@
 **
 ****************************************************************************/
 
+#include <debug/sahtrace_macros.h>
+
 #include "bulkdata.h"
+#include "bulkdata_utils.h"
 #include "bulkdata_profile_http_request_uri_parameter.h"
 
 #define ME "request_uri_parameter"
+#define MANUFACTURER_OUI "oui"
+#define PRODUCT_CLASS "pc"
+#define SERIAL_NUMBER "sn"
+
+#define UNUSED __attribute__((unused))
+
+static cstring_t bulkdata_get_request_uri_get_params(const cstring_t param) {
+    cstring_t ret = NULL;
+    const cstring_t object_path = "Device.DeviceInfo.";
+    const cstring_t value = NULL;
+    amxc_string_t reference;
+    amxc_string_t param_var_path;
+    amxb_bus_ctx_t* ctx = NULL;
+    amxc_var_t var;
+
+    amxc_string_init(&reference, 0);
+    amxc_string_setf(&reference, "%s", object_path);
+    amxc_string_init(&param_var_path, 0);
+    amxc_string_setf(&param_var_path, "0.0.%s", param);
+    amxc_var_init(&var);
+
+    if(bulkdata_utils_device_prefix_check(object_path)) {
+        bulkdata_utils_device_prefix_strip(&reference);
+    }
+
+    ctx = amxb_be_who_has(amxc_string_get(&reference, 0));
+    when_null(ctx, exit);
+
+    when_failed(amxb_get(ctx, amxc_string_get(&reference, 0), 0, &var, 3), exit);
+    value = GETP_CHAR(&var, amxc_string_get(&param_var_path, 0));
+    if(NULL != value) {
+        ret = strdup(value);
+    }
+
+exit:
+    amxc_string_clean(&reference);
+    amxc_string_clean(&param_var_path);
+    amxc_var_clean(&var);
+    return ret;
+}
+
+static void bulkdata_get_request_uri_get_extra(amxd_object_t* request_uri_parameter, amxc_string_t* url, bool first_element) {
+
+    amxd_object_t* uri_instance = NULL;
+    amxc_var_t var;
+    amxc_string_t reference_str;
+
+    amxc_var_init(&var);
+    amxc_string_init(&reference_str, 0);
+    when_null(request_uri_parameter, exit);
+    when_null(url, exit);
+
+    amxd_object_for_each(instance, it, request_uri_parameter) {
+        cstring_t name = NULL;
+        cstring_t reference = NULL;
+        cstring_t value = NULL;
+
+        uri_instance = amxc_container_of(it, amxd_object_t, it);
+        if(NULL == uri_instance) {
+            continue;
+        }
+
+        name = amxd_object_get_value(cstring_t, uri_instance, "Name", NULL);
+        when_null_trace(name, continue_foreach, ERROR, "Request URI param name is NULL");
+        reference = amxd_object_get_value(cstring_t, uri_instance, "Reference", NULL);
+        when_null_trace(reference, continue_foreach, ERROR, "Request URI param reference is NULL");
+
+
+        amxc_string_setf(&reference_str, "%s", reference);
+        if(bulkdata_utils_device_prefix_check(reference)) {
+            bulkdata_utils_device_prefix_strip(&reference_str);
+        }
+
+        when_failed_trace(amxb_get(amxb_be_who_has(amxc_string_get(&reference_str, 0)), amxc_string_get(&reference_str, 0), 0, &var, 3), continue_foreach, ERROR, "Unable to get reference '%s' value", amxc_string_get(&reference_str, 0));
+        value = amxc_var_dyncast(cstring_t, GETP_ARG(&var, "0.0.0"));
+        when_null_trace(value, continue_foreach, ERROR, "Unable to get reference '%s' value", amxc_string_get(&reference_str, 0));
+
+        SAH_TRACEZ_NOTICE(ME, "Will add '%s=%s' to the url", name, value);
+
+        if(true == first_element) {
+            amxc_string_appendf(url, "%s=%s", name, value);
+            first_element = false;
+        } else {
+            amxc_string_appendf(url, "&%s=%s", name, value);
+        }
+
+continue_foreach:
+        free(name);
+        free(reference);
+        free(value);
+        continue;
+    }
+
+exit:
+    amxc_var_clean(&var);
+    amxc_string_clean(&reference_str);
+    return;
+}
 
 amxd_object_t* bulkdata_get_request_uri_parameter_object(amxd_object_t* http) {
     cstring_t path = amxd_object_get_path(http, AMXD_OBJECT_NAMED);
@@ -72,3 +173,53 @@ const cstring_t bulkdata_request_uri_parameter_get_reference(amxd_object_t* requ
     return amxc_var_constcast(cstring_t, amxd_object_get_param_value(request_uri_parameter, "Reference"));
 }
 
+int bulkdata_request_uri_parameter_get_full_url(amxd_object_t* request_uri_parameter, amxc_string_t* url) {
+    int ret = -1;
+    cstring_t manufacturer_oui = NULL;
+    cstring_t product_class = NULL;
+    cstring_t serial_number = NULL;
+    bool first_element = true;
+
+    when_null(request_uri_parameter, exit);
+    when_null(url, exit);
+
+    manufacturer_oui = bulkdata_get_request_uri_get_params("ManufacturerOUI");
+    product_class = bulkdata_get_request_uri_get_params("ProductClass");
+    serial_number = bulkdata_get_request_uri_get_params("SerialNumber");
+
+    amxc_string_append(url, "?", 1);
+
+    if(NULL != manufacturer_oui) {
+        amxc_string_appendf(url, "%s=%s", MANUFACTURER_OUI, manufacturer_oui);
+        first_element = false;
+    }
+
+    if(NULL != product_class) {
+        if(true == first_element) {
+            amxc_string_appendf(url, "%s=%s", PRODUCT_CLASS, product_class);
+            first_element = false;
+        } else {
+            amxc_string_appendf(url, "&%s=%s", PRODUCT_CLASS, product_class);
+        }
+    }
+
+    if(NULL != serial_number) {
+        if(true == first_element) {
+            amxc_string_appendf(url, "%s=%s", SERIAL_NUMBER, serial_number);
+            first_element = false;
+        } else {
+            amxc_string_appendf(url, "&%s=%s", SERIAL_NUMBER, serial_number);
+        }
+    }
+
+    bulkdata_get_request_uri_get_extra(request_uri_parameter, url, first_element);
+
+    SAH_TRACEZ_INFO(ME, "Full url is %s", amxc_string_get(url, 0));
+    ret = 0;
+
+exit:
+    free(serial_number);
+    free(product_class);
+    free(manufacturer_oui);
+    return ret;
+}
