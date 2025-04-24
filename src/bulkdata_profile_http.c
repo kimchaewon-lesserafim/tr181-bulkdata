@@ -59,6 +59,7 @@
 #include "bulkdata_profile.h"
 #include "bulkdata_profile_http.h"
 #include "bulkdata_utils.h"
+#include "bulkdata_profile_http_request_uri_parameter.h"
 #include "filetransfer/filetransfer.h"
 
 const char* days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
@@ -125,8 +126,8 @@ static void http_request_cleanup(http_request_t* http_request) {
     when_null_trace(http_request, exit, ERROR, "http_request is null");
     when_null_trace(http_request->params, exit, ERROR, "params are null");
 
+    amxc_string_delete(&http_request->params->url);
     free(http_request->params->alias);
-    free(http_request->params->url);
     free(http_request->params->username);
     free(http_request->params->password);
     free(http_request->params->method);
@@ -223,11 +224,11 @@ static amxd_status_t http_request_perform(http_request_t* http_request, amxc_str
 
     amxc_var_new(&userdata);
     amxc_var_set_type(userdata, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, userdata, "url", http_request->params->url);
+    amxc_var_add_key(cstring_t, userdata, "url", amxc_string_get(http_request->params->url, 0));
     amxc_var_add_key(cstring_t, userdata, "path", profile_instance_path);
 
     when_failed_trace(ftx_request_new(&request, ftx_request_type_stream, response_cb), fail, ERROR, "Could not allocate memory.");
-    when_failed_trace(ftx_request_set_url(request, http_request->params->url), fail, ERROR, "URL does not set.");
+    when_failed_trace(ftx_request_set_url(request, amxc_string_get(http_request->params->url, 0)), fail, ERROR, "URL does not set.");
     if((http_request->params->username) && (http_request->params->username[0] != '\0') && (http_request->params->password) && (http_request->params->password[0] != '\0')) {
         when_failed_trace(ftx_request_set_credentials(request, ftx_authentication_any, http_request->params->username, http_request->params->password), fail, ERROR, "Credentials Error.");
     }
@@ -300,7 +301,7 @@ static amxd_status_t http_request_init(http_request_t* http_request, amxd_object
 
     http_request->params->alias = strdup(alias);
     http_request->params->encoding = strdup(encoding);
-    http_request->params->url = strdup(url);
+    amxc_string_append(http_request->params->url, url, strlen(url));
     http_request->params->username = strdup(username);
     http_request->params->password = strdup(password);
     http_request->params->method = strdup(method);
@@ -362,6 +363,7 @@ int bulkdata_profile_http_send_data(amxd_object_t* profile, amxc_var_t* json) {
     amxc_string_t data_to_send;
     size_t data_to_send_len = 0;
     cstring_t path = NULL;
+    amxd_object_t* uri_params = NULL;
 
     amxc_string_init(&data_to_send, 0);
     amxc_var_init(&http_response);
@@ -369,9 +371,14 @@ int bulkdata_profile_http_send_data(amxd_object_t* profile, amxc_var_t* json) {
     when_null_trace(http_request, exit, ERROR, "memory allocation failed");
     http_request->params = (http_fields_t*) calloc(1, sizeof(http_fields_t));
     when_null_trace(http_request->params, exit, ERROR, "memory allocation failed");
+    amxc_string_new(&http_request->params->url, 0);
 
     status = http_request_init(http_request, profile);
     when_failed_trace(status, exit, ERROR, "http init request failed");
+
+    uri_params = bulkdata_get_request_uri_parameter_object(bulkdata_get_http_object(profile));
+    status = bulkdata_request_uri_parameter_get_full_url(uri_params, http_request->params->url);
+    when_failed_trace(status, exit, ERROR, "Unable to get the url");
 
     data_to_send_len = bulkdata_profile_http_prepare_data(http_request, json, &data_to_send);
     when_true_trace((data_to_send_len == 0), exit, ERROR, "error: Data to be sent empty, so be ignored");
