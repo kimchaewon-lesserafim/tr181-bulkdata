@@ -60,23 +60,6 @@ extern "C"
 {
 #endif
 
-typedef struct {
-    char* alias;
-    amxc_string_t* url;
-    char* username;
-    char* password;
-    char* method;
-    char* compression;
-    char* ca_certificate;
-    char* encoding;
-    char* report_format;
-    bool user_date_header;
-} http_fields_t;
-
-typedef struct {
-    http_fields_t* params;
-} http_request_t;
-
 amxd_object_t* bulkdata_get_http_object(amxd_object_t* profile);
 const cstring_t bulkdata_http_get_url(amxd_object_t* http);
 const cstring_t bulkdata_http_get_username(amxd_object_t* http);

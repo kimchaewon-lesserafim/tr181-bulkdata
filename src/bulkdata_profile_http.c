@@ -67,6 +67,8 @@ const char* months[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug",
 
 #define ME "http"
 
+#define HTTP_RETRY_MAX 9
+
 amxd_object_t* bulkdata_get_http_object(amxd_object_t* profile) {
     cstring_t path = amxd_object_get_path(profile, AMXD_OBJECT_NAMED);
     amxd_object_t* obj = amxd_dm_findf(bulkdata_get_dm(), "%s.HTTP.", path);
@@ -122,50 +124,29 @@ bool bulkdata_http_get_persist_across_reboot(amxd_object_t* http) {
     return amxd_object_get_value(bool, http, "PersistAcrossReboot", NULL);
 }
 
-static void http_request_cleanup(http_request_t* http_request) {
-    when_null_trace(http_request, exit, ERROR, "http_request is null");
-    when_null_trace(http_request->params, exit, ERROR, "params are null");
+static amxd_status_t bulkdata_profile_http_send_ftx_request(ftx_request_t* ftx_request, amxc_var_t* userdata);
 
-    amxc_string_delete(&http_request->params->url);
-    free(http_request->params->alias);
-    free(http_request->params->username);
-    free(http_request->params->password);
-    free(http_request->params->method);
-    free(http_request->params->compression);
-    free(http_request->params->ca_certificate);
-    free(http_request->params->encoding);
-    free(http_request->params->report_format);
-    free(http_request->params);
-    http_request->params = NULL;
-
-exit:
-    free(http_request);
-    http_request = NULL;
-}
-
-static int http_request_set_header(ftx_request_t* request, http_request_t* http_request) {
+static int http_request_set_header(ftx_request_t* request, const cstring_t encoding, const cstring_t compression, const cstring_t report_format, bool user_date_header) {
     int ret = -1;
     amxc_string_t header_str;
     amxc_string_init(&header_str, 0);
     when_null(request, exit);
-    when_null(http_request, exit);
-    when_null(http_request->params, exit);
 
     // encoding
-    if(strncmp(http_request->params->encoding, "JSON", sizeof("JSON")) == 0) {
+    if(strncmp(encoding, "JSON", sizeof("JSON")) == 0) {
         when_failed_trace(ftx_request_set_http_header(request, "Content-Type", "application/json"), exit, ERROR, "Could not set Content Type");
-    } else if(strncmp(http_request->params->encoding, "CSV", sizeof("CSV")) == 0) {
+    } else if(strncmp(encoding, "CSV", sizeof("CSV")) == 0) {
         when_failed_trace(ftx_request_set_http_header(request, "Content-Type", "application/csv"), exit, ERROR, "Could not set Content Type");
     }
 
-    when_failed_trace(ftx_request_set_http_header(request, "BBF-Report-Format", http_request->params->report_format), exit, ERROR, "Could not set reportFormat");
+    when_failed_trace(ftx_request_set_http_header(request, "BBF-Report-Format", report_format), exit, ERROR, "Could not set reportFormat");
 
     // compression
-    if(strncmp(http_request->params->compression, "GZIP", sizeof("GZIP")) == 0) {
+    if(strncmp(compression, "GZIP", sizeof("GZIP")) == 0) {
         when_failed(ftx_request_set_http_header(request, "Content-Encoding", "gzip"), exit);
     }
 
-    if(true == http_request->params->user_date_header) {
+    if(true == user_date_header) {
         time_t t;
         struct tm tm;
         time(&t);
@@ -188,156 +169,303 @@ exit:
     return ret;
 }
 
+static uint32_t bulkdata_profile_http_retry_timeout(uint32_t interval_mult, uint32_t interval_min, profile_priv_t* private_data) {
+    uint32_t ret = 0;
+    uint32_t interval_max = 0;
+    when_null(private_data, exit);
+
+    if(1 == private_data->retry_attempts) {
+        interval_max = interval_min * (interval_mult / 1000);
+    } else {
+        interval_max = interval_min * (interval_mult / 1000) * private_data->retry_attempts;
+        interval_min = interval_min * (interval_mult / 1000) * (private_data->retry_attempts - 1);
+    }
+
+    ret = (rand() % (interval_max - interval_min)) + interval_min;
+exit:
+    return ret;
+}
+
+static void bulkdata_profile_http_exec_retry_cb(amxp_timer_t* timer, void* priv) {
+    uint32_t retry_interval_multiplier = 0;
+    uint32_t retry_minimum_wait_interval = 0;
+    ftx_request_t* ftx_request = NULL;
+    amxc_var_t* copy_var = NULL;
+
+    amxd_object_t* profile = (amxd_object_t*) priv;
+    when_null(profile, exit);
+
+    profile_priv_t* private_data = (profile_priv_t*) profile->priv;
+    when_null(private_data, exit);
+
+    if(private_data->retry_attempts < HTTP_RETRY_MAX) {
+        (private_data->retry_attempts)++;
+    }
+    retry_interval_multiplier = bulkdata_http_get_retry_interval_multiplier(amxd_object_get_child(profile, "HTTP"));
+    retry_minimum_wait_interval = bulkdata_http_get_retry_minimum_wait_interval(amxd_object_get_child(profile, "HTTP"));
+    private_data->retry_time = bulkdata_profile_http_retry_timeout(retry_interval_multiplier, retry_minimum_wait_interval, private_data);
+
+    // stop the timer + restart it again with the new timeout
+    SAH_TRACEZ_NOTICE(ME, "HTTP retry %d: next retry in %d seconds", private_data->retry_attempts, private_data->retry_time);
+    amxp_timer_start(timer, 1000 * private_data->retry_time);
+
+    // prepare a copy that will be user as http request userdata
+    amxc_var_new(&copy_var);
+    amxc_var_copy(copy_var, private_data->request_elements);
+
+    // exec the retry http ftx_request
+    if(0 != bulkdata_profile_http_send_ftx_request(ftx_request, copy_var)) {
+        amxc_var_delete(&copy_var);
+    }
+exit:
+    return;
+}
+
+static void bulkdata_profile_http_retry(amxc_var_t* ftx_userdata) {
+    const cstring_t object_path = NULL;
+    amxd_object_t* profile = NULL;
+    amxp_timer_t* timer = NULL;
+    profile_priv_t* profile_private_data = NULL;
+
+    object_path = GET_CHAR(ftx_userdata, "path");
+    when_null_trace(object_path, exit, ERROR, "Could not make the retry, object path is null");
+
+    profile = amxd_dm_findf(bulkdata_get_dm(), "%s", object_path);
+    when_null_trace(profile, exit, ERROR, "Could not make the retry, object not found");
+
+    profile_private_data = profile->priv;
+    when_null_trace(profile_private_data, exit, ERROR, "Could not make the retry, object priv is NULL");
+
+    if(profile_private_data->retry_timer != NULL) {
+        SAH_TRACEZ_INFO(ME, "Retry for profile '%s' is already ongoing, exit (nbr attempt %d)", object_path, profile_private_data->retry_attempts);
+        goto exit;
+    }
+
+    // set the attempts
+    profile_private_data->retry_attempts = 1;
+
+    // compute timeout
+    profile_private_data->retry_time = bulkdata_profile_http_retry_timeout(
+        GET_INT32(ftx_userdata, "retry_interval_multiplier"),
+        GET_INT32(ftx_userdata, "retry_minimum_wait_interval"),
+        profile_private_data);
+
+    // Create + start the retry timer (+ profile as priv data)
+    amxp_timer_new(&timer, bulkdata_profile_http_exec_retry_cb, profile);
+    profile_private_data->retry_timer = timer;
+    amxp_timer_set_interval(timer, 1000);
+
+    SAH_TRACEZ_NOTICE(ME, "HTTP next retry in %d seconds", profile_private_data->retry_time);
+    amxp_timer_start(profile_private_data->retry_timer, 1000 * profile_private_data->retry_time);
+exit:
+    return;
+}
+
 static bool response_cb(ftx_request_t* req, void* userdata) {
-    amxc_var_t* req_data = NULL;
+    amxc_var_t* ftx_userdata = NULL;
     const cstring_t object_path = NULL;
     ftx_error_code_t error_code = ftx_error_code_no_error;
+    bool retry_enabled = false;
 
     when_null(req, exit);
     when_null(userdata, exit);
     error_code = ftx_request_get_error_code(req);
-    req_data = (amxc_var_t*) userdata;
-    when_null(req_data, exit);
-    object_path = GET_CHAR(req_data, "path");
+    ftx_userdata = (amxc_var_t*) userdata;
+    when_null(ftx_userdata, exit);
+
+    object_path = GET_CHAR(ftx_userdata, "path");
+    retry_enabled = GET_BOOL(userdata, "retry_enabled");
+
     when_null(object_path, exit);
-    when_null(req_data, exit);
+    when_null(ftx_userdata, exit);
     if(error_code != ftx_error_code_no_error) {
-        SAH_TRACEZ_ERROR(ME, "error code: (%u) reason: %s", error_code, ftx_request_get_error_reason(req));
+        SAH_TRACEZ_ERROR(ME, "HTTP Response error code: (%u) reason: %s (profile '%s')",
+                         error_code, ftx_request_get_error_reason(req), object_path);
+        if(false == retry_enabled) {
+            SAH_TRACEZ_INFO(ME, "Retry is not enbaled, request to be ignored");
+        } else {
+            SAH_TRACEZ_INFO(ME, "will Retry to send the message for profile %s", object_path);
+            bulkdata_profile_http_retry(ftx_userdata);
+        }
     } else {
-        SAH_TRACEZ_INFO(ME, "http request sent successfully for profile '%s'", object_path);
+        SAH_TRACEZ_INFO(ME, "HTTP request sent successfully for profile '%s'", object_path);
+        // check if a retry was ongoing
+        amxd_object_t* profile = amxd_dm_findf(bulkdata_get_dm(), "%s", object_path);
+        when_null(profile, exit);
+        profile_priv_t* profile_private_data = profile->priv;
+        when_null(profile_private_data, exit);
+        if(NULL != profile_private_data->retry_timer) {
+            SAH_TRACEZ_INFO(ME, "http request sent successfully for profile after %d retries '%s'", profile_private_data->retry_attempts, object_path);
+            amxp_timer_delete(&profile_private_data->retry_timer);
+        }
     }
 
 exit:
-    amxc_var_delete(&req_data);
+    amxc_var_delete(&ftx_userdata);
+    ftx_userdata = NULL;
     ftx_request_delete(&req);
     return true;
 }
 
-static amxd_status_t http_request_perform(http_request_t* http_request, amxc_string_t* str, amxc_var_t* ret, cstring_t profile_instance_path) {
-    amxd_status_t status = amxd_status_unknown_error;
-    when_null_trace(http_request, exit, ERROR, "http request pointer is null");
-    when_null_trace(str, exit, ERROR, "string is null");
-    when_null_trace(ret, exit, ERROR, "variant is null");
+static void bulkdata_profile_http_ftx_set_user_data(amxd_object_t* profile,
+                                                    amxc_string_t* str,
+                                                    cstring_t profile_instance_path,
+                                                    amxc_var_t* userdata,
+                                                    amxc_string_t* url) {
+    amxd_object_t* http_obj = NULL;
+    const char* password = NULL;
+    const char* username = NULL;
+    const char* encoding = NULL;
+    char* report_format = NULL;
+    encoding = bulkdata_profile_get_encoding_type(profile);
+
+    when_null_trace(str, exit, ERROR, "str is null");
     when_null_trace(profile_instance_path, exit, ERROR, "object path is null");
-    ftx_request_t* request = NULL;
-    amxc_var_t* userdata = NULL;
+    when_null_trace(userdata, exit, ERROR, "userdata var is NULL!");
 
-    amxc_var_new(&userdata);
+    http_obj = bulkdata_get_http_object(profile);
+    when_null_trace(http_obj, exit, ERROR, "unable to get http object");
+
+    password = bulkdata_http_get_password(http_obj);
+    username = bulkdata_http_get_username(http_obj);
+
     amxc_var_set_type(userdata, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, userdata, "url", amxc_string_get(http_request->params->url, 0));
+    amxc_var_add_key(cstring_t, userdata, "url", amxc_string_get(url, 0));
     amxc_var_add_key(cstring_t, userdata, "path", profile_instance_path);
+    amxc_var_add_key(cstring_t, userdata, "data", amxc_string_get(str, 0));
+    amxc_var_add_key(bool, userdata, "retry_enabled", bulkdata_http_get_retry_enable(http_obj));
+    amxc_var_add_key(uint32_t, userdata, "retry_minimum_wait_interval", bulkdata_http_get_retry_minimum_wait_interval(http_obj));
+    amxc_var_add_key(uint32_t, userdata, "retry_interval_multiplier", bulkdata_http_get_retry_interval_multiplier(http_obj));
+    if(username && (username[0] != '\0') && (password) && (password[0] != '\0')) {
+        amxc_var_add_key(cstring_t, userdata, "username", username);
+        amxc_var_add_key(cstring_t, userdata, "password", password);
+    }
+    amxc_var_add_key(cstring_t, userdata, "method", bulkdata_http_get_method(http_obj));
 
-    when_failed_trace(ftx_request_new(&request, ftx_request_type_stream, response_cb), fail, ERROR, "Could not allocate memory.");
-    when_failed_trace(ftx_request_set_url(request, amxc_string_get(http_request->params->url, 0)), fail, ERROR, "URL does not set.");
-    if((http_request->params->username) && (http_request->params->username[0] != '\0') && (http_request->params->password) && (http_request->params->password[0] != '\0')) {
-        when_failed_trace(ftx_request_set_credentials(request, ftx_authentication_any, http_request->params->username, http_request->params->password), fail, ERROR, "Credentials Error.");
+    amxc_var_add_key(cstring_t, userdata, "encoding", encoding);
+    amxc_var_add_key(cstring_t, userdata, "compression", bulkdata_http_get_compression(http_obj));
+
+    if(strncmp(encoding, "JSON", strlen("JSON")) == 0) {
+        report_format = amxd_object_get_value(cstring_t, amxd_object_get_child(profile, "JSONEncoding"), "ReportFormat", NULL);
+    } else if(strncmp(encoding, "CSV", strlen("CSV")) == 0) {
+        report_format = amxd_object_get_value(cstring_t, amxd_object_get_child(profile, "CSVEncoding"), "ReportFormat", NULL);
     }
-    when_failed_trace(ftx_request_set_data(request, (void*) userdata), fail, ERROR, "Could not set userdata.");
-    when_failed_trace(ftx_request_set_data_stream(request, amxc_string_get(str, 0)), fail, ERROR, "Could not set stream data.");
-    when_failed_trace(http_request_set_header(request, http_request), fail, ERROR, "Could not set header");
-    if(strncmp(http_request->params->method, "POST", strlen("POST")) == 0) {
-        when_failed_trace(ftx_request_set_upload_method(request, ftx_upload_method_post), fail, ERROR, "Could not set upload method.");
+    amxc_var_add_key(cstring_t, userdata, "report_format", report_format);
+
+    amxc_var_add_key(bool, userdata, "user_date_header", bulkdata_http_get_use_date_header(http_obj));
+
+exit:
+    free(report_format);
+    return;
+}
+
+static amxd_status_t bulkdata_profile_http_send_ftx_request(ftx_request_t* ftx_request, amxc_var_t* userdata) {
+    amxd_status_t status = amxd_status_unknown_error;
+    when_null_trace(userdata, exit, ERROR, "userdata var is NULL!");
+    const cstring_t url = GET_CHAR(userdata, "url");
+    const cstring_t username = GET_CHAR(userdata, "username");
+    const cstring_t password = GET_CHAR(userdata, "password");
+    const cstring_t data_to_send = GET_CHAR(userdata, "data");
+    const cstring_t method = GET_CHAR(userdata, "method");
+    const cstring_t encoding = GET_CHAR(userdata, "encoding");
+    const cstring_t compression = GET_CHAR(userdata, "compression");
+    const cstring_t report_format = GET_CHAR(userdata, "report_format");
+    bool user_date_header = GET_BOOL(userdata, "user_date_header");
+
+    when_failed_trace(ftx_request_new(&ftx_request, ftx_request_type_stream, response_cb), exit, ERROR, "Could not allocate memory.");
+    when_failed_trace(ftx_request_set_url(ftx_request, url), exit, ERROR, "URL does not set.");
+    if((NULL != username) && (username[0] != '\0') && (NULL != password) && (password[0] != '\0')) {
+        when_failed_trace(ftx_request_set_credentials(ftx_request, ftx_authentication_any, username, password), exit, ERROR, "Credentials Error.");
+    }
+    when_failed_trace(ftx_request_set_data(ftx_request, (void*) userdata), exit, ERROR, "Could not set userdata.");
+    when_failed_trace(ftx_request_set_data_stream(ftx_request, data_to_send), exit, ERROR, "Could not set stream data.");
+    if(strncmp(method, "POST", strlen("POST")) == 0) {
+        when_failed_trace(ftx_request_set_upload_method(ftx_request, ftx_upload_method_post), exit, ERROR, "Could not set upload method.");
     } else {
-        when_failed_trace(ftx_request_set_upload_method(request, ftx_upload_method_put), fail, ERROR, "Could not set upload method.");
+        when_failed_trace(ftx_request_set_upload_method(ftx_request, ftx_upload_method_put), exit, ERROR, "Could not set upload method.");
     }
-    when_failed_trace(ftx_request_send(request), fail, ERROR, "The send request failed.");
+
+    when_failed_trace(http_request_set_header(ftx_request, encoding, compression, report_format, user_date_header), exit, ERROR, "Could not set header");
+    when_failed_trace(ftx_request_send(ftx_request), exit, ERROR, "The send ftx_request failed.");
+    SAH_TRACEZ_INFO(ME, "HTTP message was sent (profile %s)", GET_CHAR(userdata, "path"));
+
+    status = amxd_status_ok;
+exit:
+    return status;
+}
+
+static amxd_status_t bulkdata_profile_http_perform_request(amxd_object_t* profile, amxc_string_t* str, amxc_string_t* url) {
+    amxd_status_t status = amxd_status_unknown_error;
+    ftx_request_t* ftx_request = NULL;
+    amxc_var_t* ftx_userdata = NULL;
+    amxc_var_t* profile_priv_data_elements = NULL;
+    cstring_t profile_instance_path = NULL;
+    profile_priv_t* profile_private_data = NULL;
+
+    amxc_var_new(&ftx_userdata);
+    amxc_var_new(&profile_priv_data_elements);
+
+    when_null_trace(str, exit, ERROR, "string is null");
+    when_null_trace(profile, exit, ERROR, "object is null");
+
+    profile_instance_path = amxd_object_get_path(profile, AMXD_OBJECT_NAMED);
+
+    // prepare the HTTP request userdata
+    bulkdata_profile_http_ftx_set_user_data(profile, str, profile_instance_path, ftx_userdata, url);
+
+    // set profile user_data
+    amxc_var_copy(profile_priv_data_elements, ftx_userdata);
+    profile_private_data = (profile_priv_t*) profile->priv;
+    if(NULL != profile_private_data->request_elements) {
+        amxc_var_delete(&profile_private_data->request_elements);
+    }
+    profile_private_data->request_elements = profile_priv_data_elements;
+
+    // send the http request
+    when_failed_trace(bulkdata_profile_http_send_ftx_request(ftx_request, ftx_userdata), fail, ERROR, "The send request failed.");
     status = amxd_status_ok;
 
 exit:
 #ifdef UNIT_TEST
-    //  todo: a tmp solution until checking why in function "__wrap_ftx_request_send" the userdata is NULL ?
-    amxc_var_delete(&userdata);
+    //  todo: a tmp solution until checking why in function "__wrap_ftx_request_send" the ftx_userdata is NULL ?
+    amxc_var_delete(&ftx_userdata);
 #endif
+    free(profile_instance_path);
     return status;
 
 fail:
-    amxc_var_delete(&userdata);
-    ftx_request_delete(&request);
+    amxc_var_delete(&ftx_userdata);
+    ftx_userdata = NULL;
+    ftx_request_delete(&ftx_request);
+    free(profile_instance_path);
     return status;
 }
 
-static amxd_status_t http_request_init(http_request_t* http_request, amxd_object_t* profile) {
-    amxd_status_t status = amxd_status_unknown_error;
-    amxd_object_t* http = NULL;
-    const char* alias = NULL;
-    const char* encoding = NULL;
-    char* url = NULL;
-    char* password = NULL;
-    char* username = NULL;
-    char* method = NULL;
-    char* compression = NULL;
-    char* ca_certificate = NULL;
-    char* report_format = NULL;
-    bool user_date_header = false;
-    when_null_trace(profile, exit, ERROR, "profile is null!");
-
-    alias = bulkdata_profile_get_alias(profile);
-    encoding = bulkdata_profile_get_encoding_type(profile);
-    http = amxd_object_get_child(profile, "HTTP");
-    when_null_trace(http, exit, ERROR, "http object is not found!");
-
-    url = amxd_object_get_value(cstring_t, http, "URL", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get URL");
-    password = amxd_object_get_value(cstring_t, http, "Password", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get Password");
-    username = amxd_object_get_value(cstring_t, http, "Username", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get Username");
-    method = amxd_object_get_value(cstring_t, http, "Method", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get Method");
-    compression = amxd_object_get_value(cstring_t, http, "Compression", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get Compression");
-    user_date_header = amxd_object_get_value(bool, http, "UseDateHeader", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get UseDateHeader");
-    ca_certificate = amxd_object_get_value(cstring_t, http, "CACertificate", &status);
-    when_failed_trace(status, exit, ERROR, "failed to get CACertificate");
-    if(strncmp(encoding, "JSON", strlen("JSON")) == 0) {
-        report_format = amxd_object_get_value(cstring_t, amxd_object_get_child(profile, "JSONEncoding"), "ReportFormat", &status);
-    } else if(strncmp(encoding, "CSV", strlen("CSV")) == 0) {
-        report_format = amxd_object_get_value(cstring_t, amxd_object_get_child(profile, "CSVEncoding"), "ReportFormat", &status);
-    } else {
-        status = amxd_status_unknown_error;
-    }
-    when_failed_trace(status, exit, ERROR, "failed to get ReportFormat for encoding %s", encoding);
-
-    http_request->params->alias = strdup(alias);
-    http_request->params->encoding = strdup(encoding);
-    amxc_string_append(http_request->params->url, url, strlen(url));
-    http_request->params->username = strdup(username);
-    http_request->params->password = strdup(password);
-    http_request->params->method = strdup(method);
-    http_request->params->compression = strdup(compression);
-    http_request->params->user_date_header = user_date_header;
-    http_request->params->ca_certificate = strdup(ca_certificate);
-    http_request->params->report_format = strdup(report_format);
-
-    status = amxd_status_ok;
-
-exit:
-    free(url);
-    free(username);
-    free(password);
-    free(method);
-    free(compression);
-    free(ca_certificate);
-    free(report_format);
-    return status;
-}
-
-static size_t bulkdata_profile_http_prepare_data(http_request_t* http_request, amxc_var_t* data, amxc_string_t* ouput) {
+static size_t bulkdata_profile_http_prepare_data(amxd_object_t* profile, amxc_var_t* data, amxc_string_t* ouput) {
     size_t res = 0;
-    const char* string = NULL;
+    const cstring_t string = NULL;
+    const cstring_t encoding = NULL;
+    const cstring_t compression = NULL;
+    amxd_object_t* http_obj = NULL;
+
     when_null_trace(ouput, exit, ERROR, "output is null!");
     when_null_trace(data, exit, ERROR, "data is null!");
-    when_null_trace(http_request, exit, ERROR, "http_request is null!");
-    when_null_trace(http_request->params, exit, ERROR, "params is null!");
-    when_str_empty_trace(http_request->params->encoding, exit, ERROR, "encoding is empty!");
-    when_str_empty_trace(http_request->params->compression, exit, ERROR, "compression is empty!");
+    when_null_trace(profile, exit, ERROR, "profile is null!");
 
-    if(strncmp(http_request->params->encoding, "JSON", sizeof("JSON")) == 0) {
+    http_obj = bulkdata_get_http_object(profile);
+    when_null_trace(http_obj, exit, ERROR, "unable to get http object");
+
+    encoding = bulkdata_profile_get_encoding_type(profile);
+    when_str_empty_trace(encoding, exit, ERROR, "encoding is empty!");
+
+    compression = bulkdata_http_get_compression(http_obj);
+    when_str_empty_trace(compression, exit, ERROR, "compression is empty!");
+
+    if(strncmp(encoding, "JSON", sizeof("JSON")) == 0) {
         amxc_var_cast(data, AMXC_VAR_ID_JSON);
         string = amxc_var_constcast(jstring_t, data);
         when_str_empty_trace(string, exit, ERROR, "string to be send is empty");
-    } else if(strncmp(http_request->params->encoding, "CSV", sizeof("CSV")) == 0) {
+    } else if(strncmp(encoding, "CSV", sizeof("CSV")) == 0) {
         amxc_var_cast(data, AMXC_VAR_ID_CSV_STRING);
         string = amxc_var_constcast(csv_string_t, data);
         when_str_empty_trace(string, exit, ERROR, "string to be send is empty");
@@ -348,7 +476,7 @@ static size_t bulkdata_profile_http_prepare_data(http_request_t* http_request, a
     res = strlen(string);
     amxc_string_append(ouput, string, res);
 
-    if(strncmp(http_request->params->compression, "GZIP", sizeof("GZIP")) == 0) {
+    if(strncmp(compression, "GZIP", sizeof("GZIP")) == 0) {
         // todo
     }
 
@@ -357,41 +485,35 @@ exit:
 }
 
 int bulkdata_profile_http_send_data(amxd_object_t* profile, amxc_var_t* json) {
-    amxc_var_t http_response;
     amxd_status_t status = amxd_status_unknown_error;
-    http_request_t* http_request = NULL;
     amxc_string_t data_to_send;
     size_t data_to_send_len = 0;
-    cstring_t path = NULL;
     amxd_object_t* uri_params = NULL;
+    amxd_object_t* http_obj = NULL;
+    amxc_string_t* composed_url;
+    const cstring_t url = NULL;
 
     amxc_string_init(&data_to_send, 0);
-    amxc_var_init(&http_response);
-    http_request = (http_request_t*) calloc(1, sizeof(http_request_t));
-    when_null_trace(http_request, exit, ERROR, "memory allocation failed");
-    http_request->params = (http_fields_t*) calloc(1, sizeof(http_fields_t));
-    when_null_trace(http_request->params, exit, ERROR, "memory allocation failed");
-    amxc_string_new(&http_request->params->url, 0);
+    amxc_string_new(&composed_url, 0);
 
-    status = http_request_init(http_request, profile);
-    when_failed_trace(status, exit, ERROR, "http init request failed");
+    http_obj = bulkdata_get_http_object(profile);
+    when_null_trace(http_obj, exit, ERROR, "unable to get http object");
 
-    uri_params = bulkdata_get_request_uri_parameter_object(bulkdata_get_http_object(profile));
-    status = bulkdata_request_uri_parameter_get_full_url(uri_params, http_request->params->url);
+    url = bulkdata_http_get_url(http_obj);
+    amxc_string_setf(composed_url, "%s", url);
+
+    uri_params = bulkdata_get_request_uri_parameter_object(http_obj);
+    status = bulkdata_request_uri_parameter_get_full_url(uri_params, composed_url);
     when_failed_trace(status, exit, ERROR, "Unable to get the url");
 
-    data_to_send_len = bulkdata_profile_http_prepare_data(http_request, json, &data_to_send);
+    data_to_send_len = bulkdata_profile_http_prepare_data(profile, json, &data_to_send);
     when_true_trace((data_to_send_len == 0), exit, ERROR, "error: Data to be sent empty, so be ignored");
 
-    path = amxd_object_get_path(profile, AMXD_OBJECT_NAMED);
-    status = http_request_perform(http_request, &data_to_send, &http_response, path);
+    status = bulkdata_profile_http_perform_request(profile, &data_to_send, composed_url);
     when_failed_trace(status, exit, ERROR, "sending http request failed");
 
 exit:
-    free(path);
     amxc_string_clean(&data_to_send);
-    http_request_cleanup(http_request);
-    amxc_var_clean(&http_response);
+    amxc_string_delete(&composed_url);
     return status;
 }
-
