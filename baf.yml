@@ -3,7 +3,7 @@ short_description: "Implementation of Device.BulkData of the TR-181 datamodel"
 long_description: ""
 
 type: plugin
-category: amx
+category: tr181-manager
 
 urls:
   opensource: "https://gitlab.com/prpl-foundation/components/core/plugins/tr181-bulkdata"
