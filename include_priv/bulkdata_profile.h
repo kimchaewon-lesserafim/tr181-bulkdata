@@ -60,6 +60,14 @@ extern "C"
 {
 #endif
 
+typedef struct {
+    amxp_timer_t* periodic_timer;       // Timer for sending periodic report
+    amxp_timer_t* retry_timer;          // Timer to retry sending the report (used only for http)
+    uint32_t retry_time;                // Time until next notification
+    uint32_t retry_attempts;            // Counter to keep track of how many times the http request has been retried
+    amxc_var_t* request_elements;       // var contains the needed elements used for the retry
+} profile_priv_t;
+
 amxd_object_t* bulkdata_get_profile_object(void);
 int32_t bulkdata_profile_get_number_of_retained_failed_reports(amxd_object_t* profile);
 const cstring_t bulkdata_profile_get_alias(amxd_object_t* profile);

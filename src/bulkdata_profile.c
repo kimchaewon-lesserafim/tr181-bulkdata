@@ -135,6 +135,29 @@ static int bulkdata_stop_profiles_callback(UNUSED amxd_object_t* profiles,
     return 0;
 }
 
+static int bulkdata_profile_delete_priv(void* priv) {
+    profile_priv_t* private_data = (profile_priv_t*) priv;
+    when_null(private_data, exit);
+
+    if(NULL != private_data->periodic_timer) {
+        amxp_timer_delete(&private_data->periodic_timer);
+    }
+    if(NULL != private_data->retry_timer) {
+        amxp_timer_delete(&private_data->retry_timer);
+    }
+    if(NULL != private_data->request_elements) {
+        amxc_var_delete(&private_data->request_elements);
+        private_data->request_elements = NULL;
+    }
+    private_data->retry_time = 0;
+    private_data->retry_attempts = 0;
+    free(private_data);
+    private_data = NULL;
+
+exit:
+    return 0;
+}
+
 void bulkdata_start_collection_profiles(void) {
     SAH_TRACEZ_INFO(ME, "Start collection profiles");
     amxd_object_t* profiles = bulkdata_get_profile_object();
@@ -279,8 +302,31 @@ exit:
     return ret;
 }
 
+static void bulkdata_profile_stop_retry_mechanism(amxd_object_t* profile) {
+    when_null(profile, exit);
+    profile_priv_t* private_data = (profile_priv_t*) profile->priv;
+
+    if(NULL != private_data->retry_timer) {
+        SAH_TRACEZ_INFO(ME, "HTTP retry mechan was aboted due periodic event (profile %s)",
+                        amxd_object_get_name(profile, AMXD_OBJECT_NAMED));
+        amxp_timer_delete(&private_data->retry_timer);
+    }
+
+    if(NULL != private_data->request_elements) {
+        amxc_var_delete(&private_data->request_elements);
+        private_data->request_elements = NULL;
+    }
+
+    private_data->retry_time = 0;
+    private_data->retry_attempts = 0;
+exit:
+    return;
+}
+
 static void bulkdata_profile_collect(amxp_timer_t* timer UNUSED, void* priv) {
     amxd_object_t* profile = (amxd_object_t*) priv;
+    bulkdata_profile_stop_retry_mechanism(profile);
+
     SAH_TRACEZ_INFO(ME, "Collect profile %s", amxd_object_get_name(profile, AMXD_OBJECT_NAMED));
     profile_encoding encoding = bulkdata_profile_get_encoding(profile);
 
@@ -344,6 +390,7 @@ void bulkdata_start_profile(amxd_object_t* profile) {
     uint32_t interval = 0;
     const amxc_ts_t* time_reference = NULL;
     uint32_t timeout = 0;
+    profile_priv_t* private_data = NULL;
     bool synchronized = bulkdata_get_sync();
 
     when_null(profile, exit);
@@ -361,10 +408,14 @@ void bulkdata_start_profile(amxd_object_t* profile) {
     amxp_timer_new(&timer, bulkdata_profile_collect, profile);
     /* If the previous timer was not deleted, do it here */
     if(profile->priv != NULL) {
-        amxp_timer_t* prev_timer = (amxp_timer_t*) profile->priv;
-        amxp_timer_delete(&prev_timer);
+        bulkdata_profile_delete_priv(profile->priv);
     }
-    profile->priv = timer;
+    private_data = calloc(1, sizeof(profile_priv_t));
+    when_null_trace(private_data, exit, ERROR, "Unable to create private data for profile %s",
+                    amxd_object_get_name(profile, AMXD_OBJECT_NAMED));
+    private_data->periodic_timer = timer;
+    profile->priv = private_data;
+
     /* Set interval */
     interval = bulkdata_profile_get_reporting_interval(profile);
     amxp_timer_set_interval(timer, interval * 1000);
@@ -378,15 +429,12 @@ exit:
 }
 
 void bulkdata_stop_profile(amxd_object_t* profile) {
-    amxp_timer_t* timer = NULL;
-
     when_null(profile, exit);
     SAH_TRACEZ_INFO(ME, "Stop profile %s", amxd_object_get_name(profile, AMXD_OBJECT_NAMED));
 
     bulkdata_profile_clean(profile);
     /* free or delete everything */
-    timer = (amxp_timer_t*) profile->priv;
-    amxp_timer_delete(&timer);
+    bulkdata_profile_delete_priv(profile->priv);
     profile->priv = NULL;
 exit:
     return;
