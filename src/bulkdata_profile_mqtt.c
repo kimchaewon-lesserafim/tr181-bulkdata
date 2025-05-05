@@ -52,10 +52,12 @@
 **
 ****************************************************************************/
 
+#include <debug/sahtrace_macros.h>
 #include <imtp/imtp_connection.h>
 
 #include "bulkdata.h"
 #include "bulkdata_utils.h"
+#include "bulkdata_profile.h"
 #include "bulkdata_profile_mqtt.h"
 
 #define ME "mqtt"
@@ -262,24 +264,36 @@ exit:
     return;
 }
 
-int bulkdata_profile_mqtt_send_data(amxd_object_t* profile, amxc_var_t* json) {
+int bulkdata_profile_mqtt_send_data(amxd_object_t* profile, amxc_var_t* data) {
     int retval = -1;
-    amxd_object_t* mqtt_obj = amxd_object_findf(profile, "MQTT");
+    amxd_object_t* mqtt_obj = NULL;
     mqtt_connection_t* mqtt_con = NULL;
     imtp_frame_t* frame = NULL;
     imtp_tlv_t* tlv_json = NULL;
     imtp_tlv_t* tlv_topic = NULL;
-    const char* json_string = NULL;
+    const char* string_to_send = NULL;
     char* topic = NULL;
+    const cstring_t encoding_type = NULL;
 
-    when_null(mqtt_obj, exit);
+    mqtt_obj = amxd_object_findf(profile, "MQTT");
+    when_null_trace(mqtt_obj, exit, ERROR, "Unable to get MQTT object");
+
     mqtt_con = mqtt_obj->priv;
     when_null(mqtt_con, exit);
 
+    encoding_type = bulkdata_profile_get_encoding_type(profile);
+    when_null_trace(encoding_type, exit, ERROR, "Unable to get the EncodingType (%s)", amxd_object_get_path(profile, AMXD_OBJECT_NAMED));
+
+    if(strncmp(encoding_type, "JSON", strlen("JSON")) == 0) {
+        amxc_var_cast(data, AMXC_VAR_ID_JSON);
+        string_to_send = amxc_var_constcast(jstring_t, data);
+    } else if(strncmp(encoding_type, "CSV", strlen("CSV")) == 0) {
+        amxc_var_cast(data, AMXC_VAR_ID_CSTRING);
+        string_to_send = amxc_var_constcast(cstring_t, data);
+    }
+
     SAH_TRACEZ_INFO(ME, "Sending BulkData report to MQTT client");
-    amxc_var_cast(json, AMXC_VAR_ID_JSON);
-    json_string = amxc_var_constcast(jstring_t, json);
-    when_str_empty(json_string, exit);
+    when_str_empty_trace(string_to_send, exit, ERROR, "Nothing to send, skip the operation");
 
     topic = amxd_object_get_value(cstring_t, mqtt_obj, "PublishTopic", NULL);
     if((topic == NULL) || (*topic == 0)) {
@@ -288,8 +302,8 @@ int bulkdata_profile_mqtt_send_data(amxd_object_t* profile, amxc_var_t* json) {
     }
 
     imtp_frame_new(&frame);
-    imtp_tlv_new(&tlv_json, imtp_tlv_type_json, strlen(json_string),
-                 (char*) json_string, 0, IMTP_TLV_COPY);
+    imtp_tlv_new(&tlv_json, imtp_tlv_type_json, strlen(string_to_send),
+                 (char*) string_to_send, 0, IMTP_TLV_COPY);
     imtp_frame_tlv_add(frame, tlv_json);
     imtp_tlv_new(&tlv_topic, imtp_tlv_type_topic, strlen(topic),
                  topic, 0, IMTP_TLV_COPY);

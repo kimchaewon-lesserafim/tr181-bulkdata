@@ -40,15 +40,26 @@
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "";
 
+			object 'RequestURIParameter' {
+				instance add (0, "eid") {
+					parameter 'Name' = "eid";
+					parameter 'Reference' = "Device.LocalAgent.EndpointID";
+				}
+				instance add (0, "eidc") {
+					parameter 'Name' = "eidc";
+					parameter 'Reference' = "Device.LocalController.EndpointID";
+				}
+			}
+
                 }
                 object 'JSONEncoding' {
                     parameter 'ReportFormat' = "ObjectHierarchy";
                     parameter 'ReportTimestamp' = "Unix-Epoch";
                 }
                 object 'Parameter' {
-                    instance add (0, "Param") {
-                        parameter 'Name' = "LocaAgentMTP";
-                        parameter 'Reference' = "LocalAgent.Controller.1.MTP.1.";
+                    instance add (0, "BrokerAddress") {
+                        parameter 'Name' = "BrokerAddress";
+                        parameter 'Reference' = "MQTT.Client.[BrokerPort==1883].BrokerAddress";
                     }
                 }
             }
@@ -120,7 +131,7 @@
                     parameter 'Password' = "";
                     parameter 'Username' = "";
                     parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryEnable' = 1;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
                     parameter 'URL' = "https://httpbin.org/post";
@@ -164,7 +175,7 @@
                     parameter 'Password' = "";
                     parameter 'Username' = "";
                     parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryEnable' = 1;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
                     parameter 'URL' = "https://httpbin.org/put";
@@ -209,7 +220,7 @@
                     parameter 'Password' = "";
                     parameter 'Username' = "";
                     parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryEnable' = 1;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
                     parameter 'URL' = "https://postman-echo.com/post/";
@@ -224,6 +235,7 @@
                     }
                 }
             }
+
             instance add (0, "HTTP_POST_CSV_ParameterPerColumn") {
                 parameter 'Name' = "HTTP_POST_CSV_ParameterPerColumn";
                 parameter 'Enable' = false;
@@ -248,25 +260,116 @@
                     parameter 'Password' = "";
                     parameter 'Username' = "";
                     parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryEnable' = 1;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
-                    parameter 'URL' = "https://postman-echo.com/post/";
+                    parameter 'URL' = "http://localhost:8080";
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "";
 
                 }
                 object 'Parameter' {
-                    instance add (0, "Param38") {
-                        parameter 'Name' = "Greeter-38-MSG";
-                        parameter 'Reference' = "Greeter.History.38.Message";
+                    instance add (0, "LocalAgentControllerMTPEnable") {
+                        parameter 'Name' = "LocalAgentControllerMTPEnable";
+                        parameter 'Reference' = "LocalAgent.Controller.*.MTP.*.Enable";
                     }
                     instance add (0, "Param46") {
-                        parameter 'Name' = "Greeter-46-MSG";
-                        parameter 'Reference' = "Greeter.History.38.Message";
+                        parameter 'Name' = "MQTTClientSubscriptionEnable";
+                        parameter 'Reference' = "MQTT.Client.*.Subscription.*.Enable";
                     }
                 }
             }
+            /****************************************************/
+            instance add (0, "mqtt_csv") {
+                parameter 'Name' = "mqtt_csv";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "CSV";
+                parameter 'Protocol' = "MQTT";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object 'MQTT' {
+                    parameter 'PublishTopic' = "controller/proto::Controller-0914faeadcbe";
+                    parameter 'Reference' = "MQTT.Client.2.";
+                }
+                object 'Parameter' {
+                    instance add (0, "LocalAgentControllerMTPEnable") {
+                        parameter 'Name' = "LocalAgentControllerMTPEnable";
+                        parameter 'Reference' = "LocalAgent.Controller.*.MTP.*.Enable";
+                    }
+                }
+            }
+            /****************************************************/
+            instance add (0, "mqtt_json") {
+                parameter 'Name' = "mqtt_json";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "JSON";
+                parameter 'Protocol' = "MQTT";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+                object 'JSONEncoding' {
+                    parameter 'ReportFormat' = "ObjectHierarchy";
+                    parameter 'ReportTimestamp' = "Unix-Epoch";
+                }
+                object 'MQTT' {
+                    parameter 'PublishTopic' = "controller/proto::Controller-0914faeadcbe";
+                    parameter 'Reference' = "MQTT.Client.2.";
+                }
+                object 'Parameter' {
+                    instance add (0, "LocalAgentControllerMTPEnable") {
+                        parameter 'Name' = "LocalAgentControllerMTPEnable";
+                        parameter 'Reference' = "LocalAgent.Controller.*.MTP.*.Enable";
+                    }
+                }
+            }
+            /****************************************************/
+            instance add (0, "usp_csv") {
+                parameter 'Name' = "usp_csv";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "CSV";
+                parameter 'Protocol' = "USPEventNotif";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object 'Parameter' {
+                    instance add (0, "LocalAgentControllerMTPEnable") {
+                        parameter 'Name' = "LocalAgentControllerMTPEnable";
+                        parameter 'Reference' = "LocalAgent.Controller.*.MTP.*.Enable";
+                    }
+                }
+            }
+            /****************************************************/
+            instance add (0, "usp_json") {
+                parameter 'Name' = "usp_json";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "JSON";
+                parameter 'Protocol' = "USPEventNotif";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 10;
+                object 'JSONEncoding' {
+                    parameter 'ReportFormat' = "ObjectHierarchy";
+                    parameter 'ReportTimestamp' = "Unix-Epoch";
+                }
+                object 'Parameter' {
+                    instance add (0, "LocalAgentControllerMTPEnable") {
+                        parameter 'Name' = "LocalAgentControllerMTPEnable";
+                        parameter 'Reference' = "LocalAgent.Controller.*.MTP.*.Enable";
+                    }
+                }
+            }
+            /****************************************************/
         }
     }
 }
