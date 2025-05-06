@@ -69,6 +69,7 @@ int main(void) {
         cmocka_unit_test(test_can_send_report_via_http_post_with_certif),
         cmocka_unit_test(test_can_send_report_via_http_post_csv_ParameterPerColumn),
         cmocka_unit_test(test_can_send_report_via_http_post_csv_ParameterPerRow),
+        cmocka_unit_test(test_can_send_report_via_http_retry),
     };
     return cmocka_run_group_tests(tests, test_http_profile_setup, test_http_profile_teardown);
 }

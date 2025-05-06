@@ -264,10 +264,8 @@ exit:
 static amxc_var_t* bulkdata_format_data(amxd_object_t* profile, amxc_var_t* data) {
     const cstring_t encoding_type = bulkdata_profile_get_encoding_type(profile);
 
-    if(encoding_type == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get encoding type");
-        return NULL;
-    }
+    when_null_trace(encoding_type, exit, ERROR, "Failed to get the encoding type");
+
     if(strcmp(encoding_type, "JSON") == 0) {
         return bulkdata_json_format_data(profile, data);
     } else if(strcmp(encoding_type, "CSV") == 0) {
@@ -277,6 +275,7 @@ static amxc_var_t* bulkdata_format_data(amxd_object_t* profile, amxc_var_t* data
     } else if(strcmp(encoding_type, "XML") == 0) {
         // Not supported yet
     }
+exit:
     return NULL;
 }
 
@@ -320,7 +319,7 @@ static void bulkdata_profile_stop_retry_mechanism(amxd_object_t* profile) {
     profile_priv_t* private_data = (profile_priv_t*) profile->priv;
 
     if(NULL != private_data->retry_timer) {
-        SAH_TRACEZ_INFO(ME, "HTTP retry mechan was aboted due periodic event (profile %s)",
+        SAH_TRACEZ_INFO(ME, "HTTP retry mechanism was aborted due to periodic events (profile %s)",
                         amxd_object_get_name(profile, AMXD_OBJECT_NAMED));
         amxp_timer_delete(&private_data->retry_timer);
     }
@@ -409,7 +408,7 @@ void bulkdata_start_profile(amxd_object_t* profile) {
     when_null(profile, exit);
 
     if(!synchronized) {
-        SAH_TRACEZ_WARNING(ME, "Time synchronization not done yet, delay starting profile %s",
+        SAH_TRACEZ_WARNING(ME, "Time synchronization is not done yet, delay starting profile %s",
                            amxd_object_get_name(profile, AMXD_OBJECT_NAMED));
         goto exit;
     }

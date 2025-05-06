@@ -9,31 +9,17 @@
         parameter Protocols = "MQTT,USPEventNotif,HTTP";
         
         object Profile {
-            instance add (0, "HTTP_POST") {
-                parameter 'Name' = "HTTP_POST";
+            instance add (0, "HTTP_POST_JSON_ObjectHierarchy") {
+                parameter 'Name' = "HTTP_POST_JSON_ObjectHierarchy";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "JSON";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
-
-                object 'CSVEncoding' {
-                    parameter 'EscapeCharacter' = "&quot";
-                    parameter 'FieldSeparator' = ",";
-                    parameter 'ReportFormat' = "ParameterPerColumn";
-                    parameter 'RowSeparator' = "&#13;&#10;";
-                    parameter 'RowTimestamp' = "Unix-Epoch";
-                }
-
                 object 'HTTP' {
-                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
                     parameter 'Compression' = "None";
                     parameter 'Method' = "POST";
-                    parameter 'MethodsSupported' = "POST,PUT";
-                    parameter 'Password' = "";
-                    parameter 'Username' = "";
-                    parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
+                    parameter 'RetryEnable' = 1;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
                     parameter 'URL' = "https://postman-echo.com/post/";
@@ -41,15 +27,14 @@
                     parameter 'CACertificate' = "";
                     object 'RequestURIParameter' {
                         instance add (0, "time") {
-                            parameter 'Name' = "time";
-                            parameter 'Reference' = "Device.Time.Enable";
+                            parameter 'Name' = "extra";
+                            parameter 'Reference' = "DeviceInfo.Extra";
                         }
-                        instance add (0, "mqc") {
-                            parameter 'Name' = "mqc";
-                            parameter 'Reference' = "MQTT.Client.test-client.Enable";
+                        instance add (0, "hw") {
+                            parameter 'Name' = "hw";
+                            parameter 'Reference' = "DeviceInfo.HardwareVersion";
                         }
                     }
-
                 }
                 object 'JSONEncoding' {
                     parameter 'ReportFormat' = "ObjectHierarchy";
@@ -62,6 +47,7 @@
                     }
                 }
             }
+            /***************************************************************/
             instance add (0, "HTTP_PUT") {
                 parameter 'Name' = "HTTP_PUT";
                 parameter 'Enable' = false;
@@ -102,41 +88,23 @@
                     }
                 }
             }
-
-
-
-            instance add (0, "HTTP_POST_CA") {
-                parameter 'Name' = "HTTP_POST_CA";
+            /***************************************************************/
+            instance add (0, "HTTP_POST_Cert_JSON_ObjectHierarchy") {
+                parameter 'Name' = "HTTP_POST_Cert_JSON_ObjectHierarchy";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "JSON";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
-
-                object 'CSVEncoding' {
-                    parameter 'EscapeCharacter' = "&quot";
-                    parameter 'FieldSeparator' = ",";
-                    parameter 'ReportFormat' = "ParameterPerColumn";
-                    parameter 'RowSeparator' = "&#13;&#10;";
-                    parameter 'RowTimestamp' = "Unix-Epoch";
-                }
-
                 object 'HTTP' {
                     parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
-                    parameter 'Compression' = "None";
                     parameter 'Method' = "POST";
-                    parameter 'MethodsSupported' = "POST,PUT";
-                    parameter 'Password' = "";
-                    parameter 'Username' = "";
-                    parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
                     parameter 'URL' = "https://httpbin.org/post";
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "/cfg/certificates/httpBinCertification.pem";
                 }
-                
                 object 'JSONEncoding' {
                     parameter 'ReportFormat' = "ObjectHierarchy";
                     parameter 'ReportTimestamp' = "Unix-Epoch";
@@ -148,38 +116,24 @@
                     }
                 }
             }
-
-            instance add (0, "HTTP_PUT_CA") {
-                parameter 'Name' = "HTTP_PUT_CA";
+            /***************************************************************/
+            instance add (0, "HTTP_PUT_Cert_JSON_ObjectHierarchy") {
+                parameter 'Name' = "HTTP_PUT_Cert_JSON_ObjectHierarchy";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "JSON";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
-
-                object 'CSVEncoding' {
-                    parameter 'EscapeCharacter' = "&quot";
-                    parameter 'FieldSeparator' = ",";
-                    parameter 'ReportFormat' = "ParameterPerColumn";
-                    parameter 'RowSeparator' = "&#13;&#10;";
-                    parameter 'RowTimestamp' = "Unix-Epoch";
-                }
-
                 object 'HTTP' {
                     parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
                     parameter 'Compression' = "None";
                     parameter 'Method' = "PUT";
                     parameter 'MethodsSupported' = "POST,PUT";
-                    parameter 'Password' = "";
-                    parameter 'Username' = "";
-                    parameter 'PersistAcrossReboot' = 0;
-                    parameter 'RetryEnable' = 0;
                     parameter 'RetryIntervalMultiplier' = 2000;
                     parameter 'RetryMinimumWaitInterval' = 5;
                     parameter 'URL' = "https://httpbin.org/put";
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "/cfg/certificates/httpBinCertification.pem";
-
                 }
                 object 'JSONEncoding' {
                     parameter 'ReportFormat' = "ObjectHierarchy";
@@ -192,15 +146,14 @@
                     }
                 }
             }
-
-            instance add (0, "HTTP_POST_CSV") {
-                parameter 'Name' = "HTTP_POST_CSV";
+            /***************************************************************/
+            instance add (0, "HTTP_POST_CSV_ParameterPerRow") {
+                parameter 'Name' = "HTTP_POST_CSV_ParameterPerRow";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "CSV";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
-
                 object 'CSVEncoding' {
                     parameter 'EscapeCharacter' = "&quot";
                     parameter 'FieldSeparator' = ",";
@@ -208,7 +161,6 @@
                     parameter 'RowSeparator' = "&#13;&#10;";
                     parameter 'RowTimestamp' = "Unix-Epoch";
                 }
-
                 object 'HTTP' {
                     parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
                     parameter 'Compression' = "None";
@@ -223,7 +175,6 @@
                     parameter 'URL' = "https://postman-echo.com/post/";
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "";
-
                 }
                 object 'Parameter' {
                     instance add (0, "Param") {
@@ -232,7 +183,7 @@
                     }
                 }
             }
-
+            /***************************************************************/
             instance add (0, "HTTP_POST_CSV_ParameterPerColumn") {
                 parameter 'Name' = "HTTP_POST_CSV_ParameterPerColumn";
                 parameter 'Enable' = false;
@@ -240,7 +191,6 @@
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
-
                 object 'CSVEncoding' {
                     parameter 'EscapeCharacter' = "&quot";
                     parameter 'FieldSeparator' = ",";
@@ -248,14 +198,11 @@
                     parameter 'RowSeparator' = "&#13;&#10;";
                     parameter 'RowTimestamp' = "Unix-Epoch";
                 }
-
                 object 'HTTP' {
                     parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
                     parameter 'Compression' = "None";
                     parameter 'Method' = "POST";
                     parameter 'MethodsSupported' = "POST,PUT";
-                    parameter 'Password' = "";
-                    parameter 'Username' = "";
                     parameter 'PersistAcrossReboot' = 0;
                     parameter 'RetryEnable' = 0;
                     parameter 'RetryIntervalMultiplier' = 2000;
@@ -263,7 +210,6 @@
                     parameter 'URL' = "https://postman-echo.com/post/";
                     parameter 'UseDateHeader' = 1;
                     parameter 'CACertificate' = "";
-
                 }
                 object 'Parameter' {
                     instance add (0, "Param46") {
@@ -272,9 +218,39 @@
                     }
                 }
             }
-
-
-
+            /***************************************************************/
+            instance add (0, "HTTP_CSV_Retry") {
+                parameter 'Name' = "HTTP_CSV_Retry";
+                parameter 'Enable' = false;
+                parameter 'EncodingType' = "CSV";
+                parameter 'Protocol' = "HTTP";
+                parameter 'TimeReference' = "0001-01-01T00:00:00Z";
+                parameter 'ReportingInterval' = 60;
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerColumn";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object 'HTTP' {
+                    parameter 'CompressionsSupported' = "GZIP,Compress,Deflate";
+                    parameter 'Compression' = "None";
+                    parameter 'Method' = "POST";
+                    parameter 'MethodsSupported' = "POST,PUT";
+                    parameter 'RetryEnable' = 1;
+                    parameter 'RetryIntervalMultiplier' = 2000;
+                    parameter 'RetryMinimumWaitInterval' = 5;
+                    parameter 'URL' = "https://postman-echo.com/post/";
+                }
+                object 'Parameter' {
+                    instance add (0, "Param46") {
+                        parameter 'Name' = "Time-Enable-Name";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+                }
+            }
+            /***************************************************************/
         }
     }
 }

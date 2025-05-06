@@ -81,10 +81,12 @@ void handle_events(void) {
     bool signal_found = false;
     while(amxp_signal_read() == 0) {
         printf(".");
+        fflush(stdout);
         signal_found = true;
     }
     if(signal_found) {
         printf("\n");
+        fflush(stdout);
     }
 }
 
@@ -325,4 +327,15 @@ void debug_dump_bulkdata(void) {
     amxb_get(test_get_bus_ctx(), "BulkData.", INT32_MAX, &ret, 5);
     amxc_var_dump(&ret, STDOUT_FILENO);
     amxc_var_clean(&ret);
+}
+
+void get_bulkdata_profile(const char* const path, const char* const sub_object, amxc_var_t* ret) {
+    assert_non_null(ret);
+    assert_non_null(path);
+    amxc_string_t full_obj_path;
+    amxc_string_init(&full_obj_path, 0);
+    amxc_string_setf(&full_obj_path, "%s.%s", path, sub_object == NULL ? "" : sub_object);
+
+    assert_int_equal(amxb_get(test_get_bus_ctx(), amxc_string_get(&full_obj_path, 0), 0, ret, 5), 0);
+    amxc_string_clean(&full_obj_path);
 }

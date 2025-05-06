@@ -1,0 +1,22 @@
+%define {
+    %persistent object DeviceInfo {
+        %read-only string ManufacturerOUI {
+                default "man123oui";
+        }
+        %read-only string ProductClass {
+                default "prod456class";
+        }
+        %read-only string SerialNumber {
+                default "sn2566";
+        }
+        %read-only string HardwareVersion {
+                default "hwv123456";
+        }
+        %read-only string Extra {
+                default "randomData";
+        }
+    }
+}
+
+%populate {
+}

@@ -73,6 +73,7 @@ bool bulkdata_http_get_retry_enable(amxd_object_t* http);
 uint32_t bulkdata_http_get_retry_minimum_wait_interval(amxd_object_t* http);
 uint32_t bulkdata_http_get_retry_interval_multiplier(amxd_object_t* http);
 bool bulkdata_http_get_persist_across_reboot(amxd_object_t* http);
+const cstring_t bulkdata_http_get_certificate(amxd_object_t* http);
 
 int bulkdata_profile_http_send_data(amxd_object_t* profile, amxc_var_t* json);
 

@@ -63,14 +63,23 @@
 #ifndef __TEST_FILETRANSFER_MOCK_H__
 #define __TEST_FILETRANSFER_MOCK_H__
 
+
 typedef struct _ftx_result {
-    amxc_ts_t request_time; /**< time when request is sent */
-    amxc_ts_t start_time;   /**< time when transfer starts */
-    amxc_ts_t end_time;     /**< time when transfer ends */
-    uint32_t file_size;
-    char content_type[256];
-    ftx_error_code_t error_code;
-    char reason[256];
+    amxc_ts_t request_time;         /**< time when request is sent */
+    amxc_ts_t start_time;           /**< time when transfer starts */
+    amxc_ts_t end_time;             /**< time when transfer ends */
+    amxc_ts_t tcpreq_time;          /**< time when tcp open request is made */
+    amxc_ts_t tcpresp_time;         /**< time when tcp response request is received */
+    amxc_ts_t rom_time;             /**< time when protocol request is sent */
+    amxc_ts_t bom_time;             /**< time when payload's first byte is transfered */
+    amxc_ts_t eom_time;             /**< time when payload's last byte is transfered */
+    amxc_ts_t req_start_time;       /**< time when request is added to libcurl queue */
+    uint32_t file_size;             /**< size in bytes of the transfered file */
+    uint32_t file_size_with_header; /**< size in bytes of the transfered file + request data */
+    char content_type[256];         /**< HTTP content-type */
+    ftx_error_code_t error_code;    /**< request's error code */
+    char reason[256];               /**< reason of failure */
+    char local_ip[256];             /**< local IP address used to perform transfer */
 } ftx_result_t;
 
 struct _ftx_request {
