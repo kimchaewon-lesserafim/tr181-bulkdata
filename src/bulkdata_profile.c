@@ -174,14 +174,27 @@ static void bulkdata_send_data_usp(amxd_object_t* profile, amxc_var_t* json) {
     amxc_var_t event;
     amxc_var_t* data = NULL;
     amxc_var_t* json_data = NULL;
+    const cstring_t encoding_type = NULL;
+    const cstring_t string = NULL;
 
     amxc_var_init(&event);
     amxc_var_set_type(&event, AMXC_VAR_ID_HTABLE);
     data = amxc_var_add_key(amxc_htable_t, &event, "data", NULL);
 
-    json_data = amxc_var_add_key(amxc_htable_t, data, "Data", amxc_var_constcast(amxc_htable_t, json));
-    amxc_var_cast(json_data, AMXC_VAR_ID_JSON);
+    encoding_type = bulkdata_profile_get_encoding_type(profile);
+    when_null_trace(encoding_type, exit, ERROR, "Unable to get the EncodingType (%s)", amxd_object_get_path(profile, AMXD_OBJECT_NAMED));
+
+    if(strncmp(encoding_type, "JSON", strlen("JSON")) == 0) {
+        json_data = amxc_var_add_key(amxc_htable_t, data, "Data", amxc_var_constcast(amxc_htable_t, json));
+        amxc_var_cast(json_data, AMXC_VAR_ID_JSON);
+    } else if(strncmp(encoding_type, "CSV", strlen("CSV")) == 0) {
+        amxc_var_cast(json, AMXC_VAR_ID_CSV_STRING);
+        string = amxc_var_constcast(csv_string_t, json);
+        amxc_var_add_key(cstring_t, data, "Data", string);
+    }
     amxd_object_send_signal(profile, "Push!", &event, false);
+
+exit:
     amxc_var_clean(&event);
 }
 

@@ -181,7 +181,6 @@ static void bulkdata_convert_to_ParameterPerRow_data(amxc_var_t* data, amxc_var_
     amxc_string_init(&value_str, 0);
     amxc_string_init(&record, 0);
     amxc_string_setf(&record, "ReportTimestamp%sParameterName%sParameterValue%sParameterType%s", fields_separator, fields_separator, fields_separator, decoded_row_seperator);
-    amxc_var_add(cstring_t, converted_data, amxc_string_get(&record, 0));
 
     amxc_var_for_each(entry, data) {
         const char* key = amxc_var_key(entry);
@@ -192,13 +191,13 @@ static void bulkdata_convert_to_ParameterPerRow_data(amxc_var_t* data, amxc_var_
         amxc_string_setf(&value_str, "%s", value);
         bulkdata_escape_string(&value_str, decoded_escape);
 
-        amxc_string_setf(&record, "%s%s%s%s%s%s%s%s",
-                         collection_time, fields_separator,
-                         key, fields_separator,
-                         amxc_string_get(&value_str, 0), fields_separator,
-                         type, decoded_row_seperator);
-        amxc_var_add(cstring_t, converted_data, amxc_string_get(&record, 0));
+        amxc_string_appendf(&record, "%s%s%s%s%s%s%s%s",
+                            collection_time, fields_separator,
+                            key, fields_separator,
+                            amxc_string_get(&value_str, 0), fields_separator,
+                            type, decoded_row_seperator);
     }
+    amxc_var_add(cstring_t, converted_data, amxc_string_get(&record, 0));
 
     amxc_string_clean(&record);
     amxc_string_clean(&value_str);
@@ -239,8 +238,8 @@ static void bulkdata_convert_to_ParameterPerColumn_data(amxc_var_t* data, amxc_v
 
     amxc_string_appendf(&header, "%s", decoded_row_seperator);
     amxc_string_appendf(&record, "%s", decoded_row_seperator);
+    amxc_string_appendf(&header, "%s", amxc_string_get(&record, 0));
     amxc_var_add(cstring_t, converted_data, amxc_string_get(&header, 0));
-    amxc_var_add(cstring_t, converted_data, amxc_string_get(&record, 0));
 
     amxc_string_clean(&record);
     amxc_string_clean(&header);
