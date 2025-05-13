@@ -1,0 +1,1728 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or without modification,
+** are permitted provided that the following conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright notice,
+** this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above copyright notice,
+** this list of conditions and the following disclaimer in the documentation
+** and/or other materials provided with the distribution.
+**
+** Subject to the terms and conditions of this license, each copyright holder
+** and contributor hereby grants to those receiving rights under this license
+** a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+** (except for failure to satisfy the conditions of this license) patent license
+** to make, have made, use, offer to sell, sell, import, and otherwise transfer
+** this software, where such license applies only to those patent claims, already
+** acquired or hereafter acquired, licensable by such copyright holder or contributor
+** that are necessarily infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright holders and
+** non-copyrightable additions of contributors, in source or binary form) alone;
+** or
+**
+** (b) combination of their Contribution(s) with the work of authorship to which
+** such Contribution(s) was added by such copyright holder or contributor, if,
+** at the time the Contribution is added, such addition causes such combination
+** to be necessarily infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any copyright
+** holder or contributor is granted under this license, whether expressly, by
+** implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+** AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+** IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+** ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
+** LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+** DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+** SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+** CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+** OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+** USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+%define {
+    select Device {
+        /**
+        * This object contains general information about the User Services Platform (USP) Agent itself. For information related to the Device that hosts the Agent,
+        * please reference the DeviceInfo object.
+        * NOTE: The Vendor Log File table (DeviceInfo.VendorLogFile) details are located on the DeviceInfo object.
+        * @version 1.0
+        */
+        %persistent object LocalAgent {
+            /**
+            * The unique USP identifier for this USP Agent.
+            * @version 1.0
+            */
+            %persistent %read-only string EndpointID {
+                userflags %upc;
+            }
+
+            /**
+            * The current USP Agent software version; not the version of the overall device firmware, 
+            * which is located in DeviceInfo.SoftwareVersion.
+            * To allow version comparisons, this element SHOULD be in the form of dot-delimited integers,
+            * where each successive integer represents a more minor category of variation.
+            * For example, 3.0.21 where the components mean: Major.Minor.Build.
+            * @version 1.0
+            */
+            %read-only string SoftwareVersion;
+
+            /**
+            * Time in seconds since the USP Agent was last restarted (either via a reset of the software or reboot of the underlying device).
+            * @version 1.0
+            */
+            %read-only uint32 UpTime {
+                on action read call uptime_read;
+            }
+
+
+            /**
+            * Periodic event configured via the recipient Controller's Controller.{i}.PeriodicNotifInterval and
+            * Controller.{i}.PeriodicNotifTime parameters.
+            * @version 1.0
+            */
+            event "Periodic!";
+
+            /**
+            * Indicates that a file has been transferred to or from the Device. The event is sent when
+            * the transfer has either completed successfully (in which case FaultCode will be zero),
+            * or else has failed (in which case FaultCode will be non-zero and FaultString will give further details).
+            *
+            * The file transfer can be requested via a USP operation or via some other mechanism.
+            * If it's requested via a USP operation Command, CommandKey and Requestor give further details.
+            * @version 1.0
+            */
+            event "TransferComplete!" {
+                string Command;
+                string CommandKey;
+                string Requestor;
+                string TransferType;
+                string Affected;
+                string TransferURL;
+                datetime StartTime;
+                datetime CompleteTime;
+                uint32 FaultCode;
+                string FaultString;
+            }
+
+            /**
+            * Function to trigger the TransferComplete! event.
+            * * Command: The Path Name of the command that requested the transfer, or an empty string if the transfer was not requested via a USP operation.
+            * * CommandKey: The command_key supplied when requesting the transfer, or an empty string if the transfer was not requested via a USP operation.
+            * * Requestor: The Endpoint ID of the Controller that requested the transfer, or an empty string if no Controller requested it.
+            * * TransferType: The type (direction) of the transfer. Enumeration of:
+            *      Download (Downstream transfer; to the Agent)
+            *      Upload (Upstream transfer; from the Agent) 
+            * * Affected: The Path Name of the Object or Object Instance that was affected by the transfer, or an empty string if no data model object was affected by the transfer.
+            * * TransferURL: The [URL] from or to which this transfer was performed, or an empty string if no such URL is available.
+            * * StartTime: The date and time in UTC at which the transfer was started. The Device SHOULD record this information and report it in this argument, but if this information is not available, the value of this argument MUST be set to the Unknown Time value.
+            * * CompleteTime: The date and time in UTC at which the transfer was fully completed. This need only be filled in if the transfer has been fully completed. The Device SHOULD record this information and report it in this argument, but if this information is not available or the transfer has not completed, the value of this argument MUST be set to the Unknown Time value.
+            * * FaultCode: The numerical fault code as defined in [TR-369]. A value of 0 (zero) indicates no fault.
+            * * FaultString: A human-readable text description of the fault. This field SHOULD be an empty string if the FaultCode equals 0 (zero).
+            * @version 1.0
+            */
+            %protected void SendTransferComplete(%in string Command, %in string CommandKey,
+                                                %in string Requestor, %in string TransferType,
+                                                %in string Affected, %in string TransferURL,
+                                                %in datetime StartTime, %in datetime CompleteTime,
+                                                %in uint32 FaultCode, %in string FaultString);
+
+            /**
+            * Comma-separated list (at least 1 items) of strings. USP Message Transfer Protocols supported by this USP Agent. 
+            * The USP Agent MUST support at least one Protocol. Each list item is an enumeration of:
+            * * CoAP (See [RFC7252]): Not supported
+            * * WebSocket (See [RFC6455]) : Not supported
+            * STOMP (See [STOMP1.2]): Not supported
+            * MQTT
+            * IMTP
+            * @version 1.0
+            */
+            %read-only csv_string SupportedProtocols = "MQTT,UDS";
+
+            /**
+            * Comma-separated list of strings, each entry is an algorithm for calculating fingerprints that is supported by the Agent.
+            * Each list item is an enumeration of:
+            * * SHA-1 (As specified in [RFC3174])
+            * * SHA-224 (As specified in [RFC6234])
+            * * SHA-256 (As specified in [RFC6234])
+            * * SHA-384 (As specified in [RFC6234])
+            * * SHA-512 (As specified in [RFC6234]) 
+            * @version 1.0
+            */
+            %read-only csv_string SupportedFingerprintAlgorithms;
+
+            /**
+            * Comma-separated list of strings, each entry is a threshold operation for Threshold.{i}.ThresholdOperator supported 
+            * by the Agent.
+            * Each list item is an enumeration of:
+
+            * * Rise (Parameter value changes from below the Threshold.{i}.ThresholdValue to a value above)
+            * * Fall (Parameter value changes from above the Threshold.{i}.ThresholdValue to a value below)
+            * * Cross (Parameter value either changes from above the Threshold.{i}.ThresholdValue to a value below or vice versa)
+            * * Eq (Parameter value changes from any value to the Threshold.{i}.ThresholdValue)
+            * * NotEq (Parameter value changes from the Threshold.{i}.ThresholdValue to any other value) 
+            * @version 1.0
+            */
+            %read-only csv_string SupportedThresholdOperator = "Rise,Fall,Eq,NotEq";
+
+            /**
+            * Comma-separated list of strings, each entry is a subtype component of the service type that is advertised for the device
+            * using mDNS as defined in [RFC6762].
+            * @version 1.0
+            */
+            %persistent csv_string AdvertisedDeviceSubtypes;
+
+            /**
+            * The acceptable amount of time in seconds between the alteration of the Agent's Subscriptions (e.g. updated subscription,
+            * new subscription, removed subscription, etc.) and the notifications related to those subscriptions being delivered.
+            * For example, if this parameter is set to 30 seconds, then once a Subscription has been updated, the Agent has 30 seconds
+            * before it needs to start delivering notifications based on the updated version of the Subscription
+            * (instead of the old version of the Subscription).
+            * @version 1.0
+            */
+            %persistent uint32 MaxSubscriptionChangeAdoptionTime;
+
+            /**
+            * Parameter that holds the value of the command key of the message when a controller calls for a remote reboot.
+            * @version 1.0
+            */
+            %protected %persistent string CommandKey = "";
+
+            /**
+            * Keeps track of the type of reboot. This is used to notify the controllers, that are subscribed to the boot event, of the sort of reboot that happened.
+            * This can be one of: LocalReboot, RemoteReboot, LocalFactoryReset, RemoteFactoryReset.
+            * @version 1.0
+            */
+            %protected %persistent string Cause = "LocalReboot";
+
+            /**
+            * Part of the Boot! event parameters. Set to true if the firmware was updated after the reboot;
+            * otherwise false.
+            * @version 1.0
+            */
+            %protected %persistent bool FirmwareUpdated = false;
+
+            /**
+            * Status parameter to track when the USP agent is ready to send and receive USP messages
+            * to/from at least one USP Controller.
+            * @version 1.0
+            */
+            %protected string Status {
+                on action validate call check_enum [ "Up", "Down" ];
+                default "Down";
+            }
+
+            /**
+            * Message Transfert Protocols (MTPs) used by the local Agent.
+            * @version 1.0
+            */
+            %persistent object MTP[] {
+                counted with MTPNumberOfEntries;
+
+                /**
+                * A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller
+                * to label this instance
+                * for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * * The value MUST NOT be empty.
+                * * The value MUST start with a letter.
+                * * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix.
+                * The value MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias;
+
+                /**
+                * Enable/Disable this MTP instance.
+                * If this MTP instance is to be disabled and currently used for communication with the requesting controller, the agent has
+                * to send the request response first, before disabling it.
+                * @version 1.0
+                */
+                %persistent bool Enable {
+                userflags %upc;
+                }
+
+                /**
+                * The current operational state of the MTP instance. Enumeration of:
+                * * Up
+                * * Down (Value when this MTP instance cannot establish communication)
+                * * Error (Value when this MTP instance is misconfigured, OPTIONAL) 
+                * @version 1.0
+                */
+                %read-only string Status {
+                on action validate call check_enum [ "Up", "Down", "Error" ];
+                default "Down";
+                }
+
+                /**
+                * Status of the UnixDomainSocket connection to the MTP.
+                * @version 1.0
+                */
+                %protected string SocketStatus {
+                on action validate call check_enum [ "Connecting", "Up", "Down", "Error" ];
+                default "Down";
+                }
+
+                /**
+                * Update the MTP.{i}.Status parameter to a given value.
+                * Returns true in case of success, false in case of failure.
+                * @version 1.0
+                */
+                %protected bool UpdateStatus(%in %strict string status);
+
+                /**
+                * The value MUST be a member of the list reported by the Device.LocalAgent.SupportedProtocols parameter. The Message Transport Protocol (MTP)
+                * to be used for communications by a USP Endpoint.
+                * currently only MQTT and IMTP are supported
+                * @version 1.0
+                */
+                %persistent string Protocol {
+                    default "MQTT";
+                    userflags %upc;
+                }
+
+                /**
+                * This parameter, when true, enables the advertisement of DNS-SD services defined for this MTP instance using mDNS as defined in [RFC6762].
+                * This parameter cannot be set to true if there are multiple MTP instances with the same value of the Protocol parameter. 
+                * When true, the hostname advertised in the SRV record MUST be a Fully Qualified Domain Name (FQDN).
+                * The interfaces that advertise these DNS-SD services are restriced to the set of interfaces associated with this MTP instance and the 
+                * interfaces defined by the DNS.SD.AdvertisedInterfaces parameter.
+                * @version 1.0
+                */
+                %persistent bool EnableMDNS = true;
+
+                /**
+                * If the USP Endpoint uses the MQTT Message Transport Protocol (MTP), then this object contains MQTT Client 
+                * specific configuration parameters related to how the Agent communicates with the MQTT broker.
+                * @version 1.0
+                */
+                %persistent object MQTT {
+
+                    /**
+                    * The value MUST be the Path Name of a row in the MQTT.Client table. A reference to the MQTT Client used
+                    * by this Agent when communicating via the MQTT MTP.
+                    * @version 1.0
+                    */
+                    %persistent string Reference {
+                        on action validate call check_is_object_ref { "'Device.MQTT.'" = "MQTT." };
+                        on action write call set_object_ref { "'Device.MQTT.'" = "MQTT." };
+                        on action destroy call destroy_object_ref;
+                    }
+
+                    /**
+                    * The Agent's configured "reply to" topic. When MQTT 5.0 is being used, this value is put in the 
+                    * PUBLISH Response Topic property for all PUBLISH packets with a USP Record, if no Response Information
+                    * (value recorded in ResponseTopicDiscovered) is included in the CONNACK. When MQTT 3.1.1 is being used,
+                    * this value is put at the end of the PUBLISH Topic Name property (as specified in 
+                    * [Section "MQTT Binding"/TR-369]. If the value of ResponseTopicConfigured is not a subset
+                    * (wildcarded or precise match) of any of the Reference MQTT.Client.{i}.Subscription.{i}.Topic values
+                    * the Agent MUST subscribe to this Topic. The value MUST NOT contain any wild card characters (“+”, “#”).
+                    * @version 1.0
+                    */
+                    %persistent string ResponseTopicConfigured {
+                        userflags %upc;
+                    }
+
+                    /**
+                    * Duplicate of Reference MQTT.Client.{i}.ResponseInformation. This is the value of the CONNACK Response
+                    * Information property supplied by a MQTT 5.0 server and is used by a MQTT 5.0 client as the basis for the
+                    * PUBLISH Response Topic property for all PUBLISH packets that expect a response. If a value is received
+                    * from the MQTT 5.0 server, it will be used instead of any value configured in ResponseTopicConfigured.
+                    * @version 1.0
+                    */
+                    %persistent string ResponseTopicDiscovered {
+                        userflags %upc;
+                    }
+
+                    /**
+                    * The Agent MUST use this QoS value when sending a USP Record on this MTP.
+                    * If the referenced MQTT Client uses MQTT 5.0 and the MQTT server only indicates support for a QoS value
+                    * in the CONNACK Maximum QoS property lower than this QoS value, the Agent MUST use the highest QoS value
+                    * that is supported by the server.
+                    * @version 1.0
+                    */
+                    %persistent uint32 PublishQoS;
+
+                    /**
+                    * When set to true, the USP agent will call the ForceReconnect() method for the configured
+                    * client Reference after one of the following parameters changes:
+                    * - BrokerAddress
+                    * - BrokerPort
+                    * - Username
+                    * - Password
+                    * - TransportProtocol
+                    * - ProtocolVersion
+                    * - WillMessageExpiryInterval
+                    *
+                    * When false, does nothing
+                    */
+                    %persistent bool "${prefix_}AutoReconnect" = false;
+                }
+
+                /**
+                * If the USP Endpoint uses the Unix Domain Socket (UDS) Message Transfer Protocol (MTP),
+                * then this object contains UDS Client specific configuration parameters related to how
+                * the Agent communicates with the UDS Server.
+                *
+                * This object MUST be present if, and only if, Protocol is UDS.
+                * @version 1.0
+                */
+                %persistent object UDS {
+                    /**
+                    * The value MUST be the Path Name of a row in the UnixDomainSockets.UnixDomainSocket table.
+                    * If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                    * A reference to the Unix Domain Socket used by this Agent when communicating via the UDS MTP.
+                    */
+                    %persistent string UnixDomainSocketRef {
+                        on action validate call check_is_object_ref { "'Device.UnixDomainSockets.'" = "UnixDomainSockets." };
+                        on action write call set_object_ref { "'Device.UnixDomainSockets.'" = "UnixDomainSockets." };
+                        on action destroy call destroy_object_ref;
+                    }
+                }
+            }
+
+            /**
+            * Each instance of this table represents a Threshold Event that is triggered by a threshold test.
+            * For example:
+            * ReferencePath: Device.Ethernet.[Enable==1].Stats.
+            * ThresholdParam: BytesSent
+            * ThresholdOperator: Rise
+            * ThresholdValue: 100000
+            * Would trigger a Triggered! Event whenever a value of a parameter matching Device.Ethernet.[Enable==1].Stats.BytesSent rises from below to above 100000.
+            * At most one entry in this table can exist with a given value for Alias. On creation of a new table entry, 
+            * the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+            * The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been assigned.
+            * @version 1.0
+            */
+            %persistent object Threshold[] {
+                counted with ThresholdNumberOfEntries;
+                on action validate call threshold_instance_is_valid;
+                on action destroy call threshold_instance_cleanup;
+            
+                /**
+                * [Alias] A non-volatile unique key used to reference this instance.
+                * Alias provides a mechanism for a Controller to label this instance for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * The value MUST NOT be empty.
+                * The value MUST start with a letter.
+                * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                * The value MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias;
+
+                /**
+                * Enable/Disable this Threshold instance.
+                * If the Threshold instance is disabled, the Triggered! Event will not be invoked, even if there is a LocalAgent.Subscription.{i}.
+                * instance that references it
+                * @version 1.0
+                */
+                %persistent bool Enable = false;
+    
+                /**
+                * Determines whether to disable this Threshold instance after the Triggered! Event has been invoked. Enumeration of:
+                * * Normal (The Threshold will generate events as long as the Enable is true)
+                * * Single (After invoking the Triggered! Event, the Enable parameter will be automatically set to false) 
+                * @version 1.0
+                */
+                %persistent string OperatingMode {
+                    on action validate call check_enum [ "Normal", "Single" ];
+                    default "Normal";
+                }
+
+                /**
+                * The combination of ReferencePath and ThresholdParam create the reference to the parameter being checked for the threshold test.
+                * ReferencePath can be either an Object Path or a Search Path.
+                * @version 1.0
+                */
+                %persistent string ReferencePath;
+
+                /**
+                * The combination of ReferencePath and ThresholdParam create the reference to the parameter being checked for the threshold test.
+                * ThresholdParam is the name of the Parameter in the context of ReferencePath.
+                * @version 1.0
+                */
+                %persistent string ThresholdParam;
+
+                /**
+                * The value MUST be a member of the list reported by the Device.LocalAgent.SupportedThresholdOperator parameter.
+                * The operator used for the threshold test.
+                * @version 1.0
+                */
+                %persistent string ThresholdOperator {
+                    default "Rise";
+                }
+
+                /**
+                * The Value used for the threshold test.
+                * @version 1.0
+                */
+                %persistent string ThresholdValue;
+
+                event "Triggered!" {
+                    string ParamPath;
+                    string ParamValue;
+                }
+            }
+
+            /**
+            * Each Monitor instance of this table represents an OnChange Event.
+            * This would trigger a OnChange! Event whenever a value of a parameter(s) matching ReferenceList changed during the time interval specified by Interval.
+            * @version 1.0
+            */
+            %persistent object Monitor[] {
+                on action validate call check_monitor;
+                counted with MonitorNumberOfEntries;
+
+                /**
+                * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * The value MUST NOT be empty.
+                * The value MUST start with a letter.
+                * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                * The value MUST NOT change once it's been assigned.             
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias{
+                    userflags %upc;
+                }
+
+                /**
+                * Enable/Disable this Monitor instance.
+                * If the Monitor instance is disabled, the OnChange! Event will not be invoked, even if there is a Subscription instance that references it.
+                * @version 1.0
+                */
+                %persistent bool Enable = false;
+
+                /**
+                * Monitor interval in microseconds. 
+                * Parameters changed during this time window will be part of the OnChange! Event.
+                * When set to 0, the Agent will send the OnChange! Event immediately when it notices a change in one or more of the subscribed parameters.
+                */
+                %persistent uint32 Interval;
+
+                /**
+                * Comma-separated list of strings (maximum number of characters per item 256).
+                * Each entry in the list is a Path Name or Search Path that determines the element(s) of the data model that the Monitor is applicable to.
+                * @version 1.0
+                */
+                %persistent csv_string ReferenceList;
+
+                /**
+                * The value MUST be the Path Name of the Controller instance that created Monitor. 
+                * If the referenced object is deleted, this instance MUST also be deleted (so the parameter value will never be an empty string).
+                * The value of this parameter is automatically populated by the USP Agent upon Monitor creation using the reference to the USP Controller that created the instance.
+                * The USP Controller referenced by this parameter also defines the set of permissions to use when evaluating the to be monitored changes. Furthermore, only the USP Controller referenced by this parameter will receive a OnChange! Event (assuming it has an associated Subscription), even if another USP Controller has an associated Subscription.
+                */
+                %persistent %read-only string Controller;
+
+                /**
+                * OnChange event requested via a Monitor object.
+                * When the values of the parameters specified by ReferenceList change within in the configured Interval, the agent MUST send an OnChange event.
+                */
+                event "OnChange!" {
+                    string "ChangeSet.{i}.ObjectPath";
+                    string "ChangeSet.{i}.Parameter.{i}.Name";
+                    string "ChangeSet.{i}.Parameter.{i}.Value";
+                    string "ChangeSet.{i}.Parameter.{i}.OldValue";
+                    datetime "ChangeSet.{i}.Parameter.{i}.ChangeTime";
+                }
+
+            }
+
+            /**
+            * Each instance of this table represents a USP Controller that has access to this USP Agent.
+            * At most one entry in this table can exist with a given value for EndpointID, or with a given value for Alias. 
+            * On creation of a new table entry, the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+            * The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been assigned.
+            * @version 1.0
+            */
+            %persistent object Controller[] {
+                counted with ControllerNumberOfEntries;
+
+                /**
+                * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * The value MUST NOT be empty.
+                * The value MUST start with a letter.
+                * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                * The value MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias;
+            
+                /**
+                * The unique USP identifier for this USP Controller.
+                * @version 1.0
+                */
+                %unique %key %persistent string EndpointID {
+                    userflags %upc;
+                }
+
+                /**
+                * Information about the configuration state of an Agent as it pertains to the Controller instance.
+                * This is not information related to an operator's installation or usage of the protocol, that information is maintained in ProvisioningCode.
+                * This parameter could be used in scenarios where the Controller needs to perform some kind of initialization or periodic configuration monitoring.
+                * For example, a Controller might perform some initial configuration of an Agent on first contact (perhaps to configure the Subscriptions).
+                * The Controller could inspect this parameter to determine the current state of the Agent's configuration, allowing the Controller
+                * to streamline the configuration process.
+                * @version 1.0
+                */
+                %persistent string ControllerCode;
+
+                /**
+                * Identifying information which MAY be used by the Controller instance to determine Controller instance specific customization and provisioning parameters.
+                * @version 1.0
+                */
+                %persistent string ProvisioningCode;
+
+                /**
+                * Enable/Disable this Controller instance.
+                * If the Controller instance is to be disabled, the USP Endpoint MUST terminate the MTP connection.
+                * When false, messages (notifications) are not sent to the remote endpoint represented by this Controller instance,
+                * and any MTP session establishment are refused.
+                * @version 1.0
+                */
+                %persistent bool Enable {
+                    userflags %upc;
+                }
+
+                /**
+                * Each list item MUST be the Path Name of a row in the Device.LocalAgent.ControllerTrust.Role table. If the referenced object is deleted,
+                * the corresponding item MUST be removed from the list. Comma-separated list of strings, each entry is a Role that has been assigned 
+                * to this Controller instance by means other than the LocalAgent.ControllerTrust.Credential.{i}.Role parameter.
+                * @version 1.0
+                */
+                %persistent csv_string AssignedRole;
+
+                /**
+                * Each list item MUST be the Path Name of a row in the Device.LocalAgent.ControllerTrust.Role table. If the referenced object is deleted,
+                * the corresponding item MUST be removed from the list. Comma-separated list of strings, each entry is a Role that has been assigned to
+                * this Controller instance from the LocalAgent.ControllerTrust.Credential.{i}.Role parameter associated with the CA credential
+                * (LocalAgent.ControllerTrust.Credential.{i}.Credential) used to validate the Controller certificate.
+                * @version 1.0
+                */
+                %persistent %read-only csv_string InheritedRole;
+
+                /**
+                * The value MUST be the Path Name of a row in the Certificate table. If the referenced object is deleted,
+                * the parameter value MUST be set to an empty string.
+                * Comma-separated list of strings, the set of certificates from Certificate.{i} that a Controller can present for use in authenticating
+                * the identity of this Controller instance
+                * @version 1.0
+                */
+                %persistent csv_string Credential;
+
+                /**
+                * If a Periodic Event Notification Subscription instance is associated with this USP Controller, 
+                * then this is the duration in seconds of the interval for which the USP Agent MUST attempt to issue a Periodic Notification to the USP Controller.
+                * @version 1.0
+                */
+                %persistent uint32 PeriodicNotifInterval {
+                    userflags %upc;
+                    default 60;
+                    on action validate call check_minimum 1;
+                }
+
+                /**
+                * If a Periodic Event Notification Subscription instance is associated with this USP Controller, then this is an absolute time reference in UTC to
+                * determine when the USP Agent will issue a Periodic Notification. Each Periodic Notification MUST occur at this reference time plus or minus an 
+                * integer multiple of the PeriodicNotifInterval.
+                * PeriodicNotifTime is used only to set the phase of the Periodic Event Notifications. The actual value of PeriodicNotifTime can be arbitrarily
+                * far into the past or future.
+                * For example, if PeriodicNotifInterval is 86400 (a day) and if PeriodicNotifTime is set to UTC midnight on some day (in the past, present, or future) 
+                * then Periodic Notifications will be sent every day at UTC midnight. These MUST begin on the very next midnight,
+                * even if PeriodicNotifTime refers to a day in the future.
+                * The Unknown Time value defined in [Section 3.2/TR-106] indicates that no particular time reference is specified. That is, the USP Agent MAY 
+                * locally choose the time reference, and needs only to adhere to the specified PeriodicNotifInterval.
+                * If absolute time is not available to the USP Agent, its Periodic Notification behavior MUST be the same as if the PeriodicNotifTime parameter
+                * was set to the Unknown Time value.
+                * @version 1.0
+                */
+                %persistent datetime PeriodicNotifTime;
+
+                /**
+                * This parameter is related to the retry mechanism for Notifications.
+                * Configures the first retry wait interval, in seconds, as specified in [Section "Responses to Notifications and Notification Retry"/TR-369].
+                * A value of 5 corresponds to the default behavior.
+                * The USP Agent MUST use a random value between USPNotifRetryMinimumWaitInterval and
+                * (USPNotifRetryMinimumWaitInterval * USPNotifRetryIntervalMultiplier / 1000) as the first retry wait interval. 
+                * Other values in the retry pattern MUST be calculated using this value as a starting point.
+                * @version 1.0
+                */
+                %persistent uint32 USPNotifRetryMinimumWaitInterval = 5;
+
+                /**
+                * This parameter is related to the retry mechanism for Notifications.
+                * Configures the retry interval multiplier as specified in [Section "Responses to Notifications and Notification Retry"/TR-369].
+                * This value is expressed in units of 0.001. Hence the values of the multiplier range between 1.000 and 65.535.
+                * A value of 2000 corresponds to the default behavior.
+                * The USP Agent MUST use a random value between USPNotifRetryMinimumWaitInterval and 
+                * (USPNotifRetryMinimumWaitInterval * USPNotifRetryIntervalMultiplier / 1000) as the first retry wait interval. 
+                * Other values in the retry pattern MUST be calculated using this value as a starting point.
+                * @version 1.0
+                */
+                %persistent uint32 USPNotifRetryIntervalMultiplier = 2000;
+
+                /** 
+                * Schedule a Timer! event on the associated Controller.
+                * @param DelaySeconds The number of seconds from the time this command is invoked until the Agent initiates a Timer! Event notification 
+                * (based on the associated subscriptions).
+                * @return no return value defined.
+                * @version 1.0
+                */
+                //void ScheduleTimer(%in %mandatory uint32 DelaySeconds);
+
+                /**
+                * This command is issued to allow a Controller to add a new certificate for itself. This can be useful when the current certificate is 
+                * expiring or has become compromised. This command creates a new entry in Certificate and adds a reference to the new entry to the Controller's 
+                * Controller.{i}.Credential. The Agent will use the Serial Number and Issuer fields from the input Certificate to populate the 
+                * Certificate.{i}.SerialNumber and Certificate.{i}.Issuer parameters. If Certificate already has an instance with the same
+                * Certificate.{i}.SerialNumber and Certificate.{i}.Issuer parameters, this command will fail. 
+                * To replace an instance with the same Certificate.{i}.SerialNumber and Certificate.{i}.Issuer, the existing instance must first be deleted.
+                *
+                * @param Alias [Alias] An optional input the Controller can use to specify the Certificate.{i}.Alias value for the added entry. 
+                * If provided as an input and the value already exists in Certificate.{i}, this commmand will fail.
+                * @param Certificate The X.509 certificate in Privacy-enhanced Electronic Mail (PEM) [RFC7468] format.
+                * @version 1.0
+                */ 
+                //void AddMyCertificate(%in %mandatory string Alias, %in %mandatory string Certificate);
+
+                /**
+                * Requests the Agent to send an OnBoardRequest notification to this Controller. This
+                * will set the value of OnBoardingComplete to false.
+                * @version 1.0
+                */
+                void SendOnBoardRequest();
+
+                /**
+                * TR181-CWMP datamodel
+                * When set to true, requests the Agent to send an OnBoardRequest notification to this
+                * Controller. The parameter is automatically set back to false.
+                * @version 1.0
+                */
+                bool "${prefix_}SendOnBoardRequest" = false;
+
+                /**
+                * Signifies whether the onboarding has been completed for this Controller.
+                *
+                * When set to false, the Controller hasn't completed its onboarding procedure and the
+                * agent MUST send it an OnBoardRequest. This OnBoardRequest MUST be retried until the
+                * Controller confirms it has received the request as required by [R-NOT.6/TR-369].
+                *
+                * The value of this parameter can be set to true by the Controller when it is done with
+                * its onboarding procedure or it can be set by the Agent itself when it knows the
+                * onboarding has been completed. This depends on the agreed policy between Agent and
+                * Controller.
+                * @version 1.0
+                */
+                %persistent bool OnBoardingComplete {
+                    userflags %upc;
+                    default false;
+                }
+
+                /**
+                * Requests the Agent to send an OnBoardRequest notification to this Controller.
+                * Input arguments can be provided with this method.
+                * @version 1.0
+                */
+                %protected void SendOnBoardRequest_CLI(%in string oui,
+                                                    %in string serial_number,
+                                                    %in string product_class,
+                                                    %in string aspv);
+
+                /**
+                * Send an OnBoardRequest! event for this controller.
+                * @version 1.0
+                */
+                event "OnBoardRequest!";
+
+                /**
+                * Status parameter to track whether the IMTP connection is up.
+                * @version 1.0
+                */
+                %protected %read-only string Status {
+                    on action validate call check_enum [ "Up", "Down" ];
+                    default "Down";
+                }
+
+                /**
+                * When this parameter is set to true, the Controller will have access to protected objects, parameters, commands and events.
+                * @version 1.0
+                */
+                %protected %persistent bool ProtectedAccess = false;
+
+                /**
+                * Update the LocalAgent.Controller.{i}.Status parameter to a given value.
+                * Returns true in case of success, false in case of failure.
+                * @version 1.0
+                */
+                %protected bool UpdateStatus(%in %strict string status);
+
+                /**
+                * This function is used to retrieve the needed Controller MTP information when
+                * notifications need to be sent to the Controller. All the information could be
+                * retrieved with a few get requests as well, but this limits the bus access to a single
+                * RPC method.
+                *
+                * In case of MQTT, the function will return the following variant:
+                * {
+                *     protocol = "MQTT",
+                *     topic = "x"
+                * }
+                * @version 1.0
+                */
+                %protected variant GetMTPInfo();
+
+                /**
+                * Each instance of this table represents a MTP used by this Controller.
+                * At most one entry in this table can exist with a given value for Alias, or with a given value for Protocol.
+                * On creation of a new table entry, the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+                * The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %persistent object MTP[] {
+                    counted with MTPNumberOfEntries;
+
+                    /**
+                    * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                    * The following mandatory constraints MUST be enforced:
+                    * The value MUST NOT be empty. 
+                    * The value MUST start with a letter.
+                    * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                    * The value MUST NOT change once it's been assigned.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Alias;
+
+                    /**
+                    * Enable/Disable this MTP instance.
+                    * If this MTP instance is to be disabled and currently used for communication with the requesting controller,
+                    * the agent has to send the request response first, before disabling it.
+                    * @version 1.0
+                    */
+                    %persistent bool Enable;
+
+                    /**
+                    * The value MUST be a member of the list reported by the Device.LocalAgent.SupportedProtocols parameter.
+                    * The Message Transport Protocol (MTP) to be used for communications by a USP Endpoint.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Protocol {
+                    }
+
+                    /**
+                    * If the USP Endpoint uses the MQTT Message Transport Protocol (MTP), then this object contains MQTT Client specific configuration parameters
+                    * related to how this Controller communicates with the MQTT broker.
+                    * @version 1.0
+                    */
+                    %persistent object MQTT {
+                        /**
+                        * The value MUST be the Path Name of the MTP. object instance containing the Response Topic used by this Controller when communicating via the MQTT MTP.
+                        * If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                        * when communicating via the MQTT MTP.
+                        * @version 1.0
+                        */
+                        %persistent string AgentMTPReference {
+                            on action validate call check_is_object_ref { "'Device.MQTT.'" = "MQTT." };
+                            on action write call set_object_ref { "'Device.MQTT.'" = "MQTT." };
+                            on action destroy call destroy_object_ref;
+                            userflags %upc;
+                        }
+
+                        /**
+                        * The topic name the USP Controller has subscribed to, to be used for Notify messages send by the USP Agent.
+                        * @version 1.0
+                        */
+                        %persistent string Topic {
+                            userflags %upc;
+                        }
+                    }
+
+                    /**
+                    * If the USP Endpoint uses the Unix Domain Socket (UDS) Message Transport Protocol
+                    * (MTP), then this object contains UDS Client specific configuration parameters
+                    * related to how the Controller communicates with the UDS Server.
+                    *
+                    * This object MUST be present if, and only if, Protocol is UDS.
+                    * @version 1.0
+                    */
+                    %persistent object UDS {
+                        /**
+                        * The value MUST be the Path Name of a row in the UnixDomainSockets.UnixDomainSocket table.
+                        * If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                        * A reference to the Unix Domain Socket used by this Agent when communicating via the UDS MTP.
+                        * @version 1.0
+                        */
+                        %persistent string UnixDomainSocketRef {
+                            on action validate call check_is_object_ref { "'Device.UnixDomainSockets.'" = "UnixDomainSockets." };
+                            on action write call set_object_ref { "'Device.UnixDomainSockets.'" = "UnixDomainSockets." };
+                            on action destroy call destroy_object_ref;
+                        }
+
+                        /**
+                        * The value MUST be the Path Name of a row in the USPServices.USPService table.
+                        * If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                        * A reference to the USP Service associated with this Agent when communicating via the UDS MTP.
+                        * @version 1.0
+                        */
+                        %persistent string USPServiceRef {
+                            on action validate call check_is_object_ref { "'Device.USPServices.'" = "USPServices." };
+                            on action write call set_object_ref { "'Device.USPServices.'" = "USPServices." };
+                            on action destroy call destroy_object_ref;
+                        }
+                    }
+                }
+                /**
+                * The policy defined in this object determines the conditions under which the USP Agent notifies a USP Controller,
+                * that has an appropriate Subscription, of the completion of file transfers.
+                * @version 1.0
+                */
+                object TransferCompletePolicy {
+                    /**
+                    * Indicates the transfer results that MUST be included when the USP Agent notifies a USP Controller of file transfers.
+                    * Transfer results omitted from this list MUST NOT be included when the USP Agent notifies a USP Controller.
+                    * Enumeration of:
+                    * * Success (The autonomous file transfer completed successfully; i.e., the TransferComplete! event's TransferComplete!.FaultCode was zero)
+                    * * Failure (The autonomous file transfer did not complete successfully; i.e., the the TransferComplete! event's TransferComplete!.FaultCode was non-zero)
+                    * * Both (Success and Failure)
+                    * @version 1.0
+                    */
+                    string ResultTypeFilter {
+                        on action validate call check_enum [ "", "Success", "Failure", "Both" ];
+                        default "";
+                    }
+                }
+
+                /**
+                * This table provides the Controller with the ability to dictate the Parameters that are delivered via Boot! events.
+                * Any Parameter (identified by ParameterName) contained in this table MUST be included within the param_map element of the Boot! event.
+                * At most one entry in this table can exist with a given value for ParameterName, or with a given value for Alias.
+                * On creation of a new table entry, the Agent MUST choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+                * The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %persistent object BootParameter[] {
+
+                    /**
+                    * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.                     * The following mandatory constraints MUST be enforced:
+                    * The value MUST NOT be empty.
+                    * The value MUST start with a letter.
+                    * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                    * The value MUST NOT change once it's been assigned.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Alias;
+
+                    /**
+                    * Enables or disables this BootParameter.
+                    * @version 1.0
+                    */
+                    %persistent bool Enable;
+
+                    /** 
+                    * A pattern that describes the Parameter(s) to be included in the param_map element of a Boot! event. 
+                    * Specifically, patterns with wildcards (an "*" character) in place of Instance Identifiers are allowed.
+                    * If the pattern does not match any existing Parameters at the time that the Agent is creating the Boot! event,
+                    * then this BootParameter instance is not included in the param_map of the Boot! event.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string ParameterName;
+                }
+
+                /**
+                * The E2ESession object represents the End to End (E2E) Session Context functionality for this Controller.{i} object instance.
+                * @version 1.0
+                */
+                object E2ESession {
+                    /**
+                    * Enable/Disable this E2ESession instance.
+                    * When true, Session Context is used when exchanging USP Records with the remote endpoint represented by this Controller.{i} object instance.
+                    * When false, Session Context is not used when exchanging USP Records with the remote endpoint represented by this Controller.{i} object instance.
+                    * @version 1.0
+                    */
+                    %persistent bool Enable;
+
+                    /**
+                    * The current status of the Session Context. Enumeration of:
+                    * * Up
+                    * * Negotiating (A new Session Context is being negotiated (i.e., a USP Record with sequence_id of 0 and session_id not previously
+                    *        used with this remote endpoint was sent and response has not yet been received), OPTIONAL)
+                    * * Down
+                    * @version 1.0
+                    */
+                    %read-only string Status {
+                            on action validate call check_enum [ "", "Up", "Negotiating", "Down" ];
+                            default "";
+                        }
+
+                        /**
+                        * The duration in seconds in which the current Session Context will expire since the last session-related activity
+                        * (e.g., Message sent or received, Session Context start or restart).
+                        * A value of 0 means session expiration is disabled.
+                        * @version 1.0
+                        */
+                        uint32 SessionExpiration = 0;
+
+                        /**
+                        * Configures the first retry wait interval, in seconds, as specified in [Section "Failure Handling in the Session Context"/TR-369].
+                        * A value of 5 corresponds to the default behavior that is described in [TR-369].
+                        * The USP Agent MUST use a random value between SessionRetryMinimumWaitInterval and
+                        * (SessionRetryMinimumWaitInterval * SessionRetryIntervalMultiplier / 1000) as the first retry wait interval.
+                        * Other values in the retry pattern MUST be calculated using this value as a starting point.
+                        * @version 1.0
+                        */
+                        uint32 SessionRetryMinimumWaitInterval = 5;
+
+                        /**
+                        * Configures the retry interval multiplier as specified in [Section "Failure Handling in the Session Context"/TR-369].
+                        * This value is expressed in units of 0.001. Hence the values of the multiplier range between 1.000 and 65.535.
+                        * A value of 2000 corresponds to the default behavior that is described in [TR-369].
+                        * The USP Agent MUST use a random value between SessionRetryMinimumWaitInterval and 
+                        * (SessionRetryMinimumWaitInterval * SessionRetryIntervalMultiplier / 1000) as the first retry wait interval.
+                        * Other values in the retry pattern MUST be calculated using this value as a starting point.
+                        * @version 1.0
+                        */
+                        uint32 SessionRetryIntervalMultiplier = 2000;
+
+                        /**
+                        * The current retry count of the Session Context. When zero (0), the Session Context is not in a retry state.
+                        * @version 1.0
+                        */
+                        uint32 CurrentRetryCount;
+
+                        /**
+                        * The maximum size, in bytes, of the Record (payload(s) and headers) that can be transmitted to the remote endpoint.
+                        * The smallest size, which can be configured is 512 bytes. 
+                        * A value of 0 means that the segmentation function is effectively disabled.
+                        * @version 1.0
+                        */
+                        uint32 SegmentedPayloadChunkSize;
+
+                        /**
+                        * The maximum times that a USP Endpoint attempts to retransmit the requested USP Record to the remote endpoint.
+                        * If the maximum tries is met for any requested USP Record, the USP Endpoint will restart the E2E Session.
+                        * A value of -1 means that the USP Endpoint will always attempt to retransmit the requested USP Record.
+                        * A value of 0 means that the USP Endpoint will not attempt to retransmit the requested USP Record and will restart the E2E Session.axRetransmitTries
+                        * @version 1.0
+                        */
+                        int32 MaxRetransmitTries;
+
+                        /**
+                        * The security mechanism to use when exchanging the payload of the Record with the remote endpoint. Enumeration of:
+                        * * Plaintext
+                        * * TLS (The payload is encrypted at the originating endpoint and decrypted at the receiving endpoint using TLS.
+                        *   The procedures for using TLS in a Session Context is defined in [TR-369]) 
+                        * @version 1.0
+                        */
+                        string PayloadSecurity {
+                            on action validate call check_enum [ "Plaintext", "TLS" ];
+                            default "TLS";
+                        }
+
+                        /**
+                        * If the E2ESession is enabled then this command will either request to start or restart a Session Context with the remote endpoint.
+                        * If the E2ESession is not enabled and there is an active Session Context then this command will terminate that Session Context with the remote endpoint.
+                        * If the E2ESession is not enabled and there is no active Session Context then this command does nothing.
+                        * @version 1.0
+                        */
+                        //void Reset();
+                }
+
+            }
+
+            /**
+            * A Subscription dictates how a USP Agent issues USP Notification Messages to a USP Controller.
+            * At most one entry in this table can exist with a given value for Alias, or with the same values for Recipient and ID. 
+            * On creation of a new table entry, the Agent MUST choose initial values for Alias and Recipient such that the new entry does not conflict with any existing entries. The non-functional key parameters Alias, Recipient and ID are immutable and therefore MUST NOT change once they've been assigned.
+            * @version 1.0
+            */
+            %persistent object Subscription[] {
+                on action validate call check_subscription;
+                on action add-inst call dm_subscription_assign_default;
+                on action add-inst call assign_default_string "ID";
+                counted with SubscriptionNumberOfEntries;
+
+                /**
+                * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * The value MUST NOT be empty.
+                * The value MUST start with a letter.
+                * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                * The value MUST NOT change once it's been assigned.             
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias{
+                    userflags %upc;
+                }
+
+                /**
+                * Enables/disables this Subscription. A disabled entry MUST NOT be processed by the USP Agent.
+                * @version 1.0
+                */
+                %persistent bool Enable{
+                    userflags %upc;
+                }
+
+                /**
+                * The value MUST be the Path Name of the Controller instance that will receive the Notification associated with this Subscription.
+                * If the referenced object is deleted, this instance MUST also be deleted (so the parameter value will never be an empty string).
+                * The value of this parameter is automatically populated by the USP Agent upon Subscription creation using the reference to the USP
+                * Controller that created the instance.
+                * @version 1.0
+                */
+                %key %persistent string Recipient{
+                    userflags %upc;
+                }
+
+                /**
+                * Unique identifier of the Subscription itself, which is specific to the USP Controller that creates the instance of the Subscription.
+                * This value is also populated in the subscription_id element of every Notification message sent from a USP Agent to a USP Controller.
+                * @version 1.0
+                */
+                %key %persistent string ID{
+                    userflags %upc;
+                }
+
+                /**
+                * The date and time when this instance of Subscription was created. This is internally used by the TimeToLive parameter to determine 
+                * the expiration of this Subscription instance.
+                * The value of this parameter is automatically populated by the USP Agent upon Subscription creation.
+                * @version 1.0
+                */
+                %persistent datetime CreationDate{
+                    userflags %upc;
+                }
+
+                /**
+                * Type of Notification message that will be sent to the USP Controller specified by Recipient when this Subscription is triggered.
+                * Enumeration of:
+                * * ValueChange
+                * * ObjectCreation
+                * * ObjectDeletion
+                * * OperationComplete
+                * * Event 
+                * * AmxNotification
+                *
+                * The non-standard type AmxNotification can be used to subscribe to any type of ambiorix notification under the provided object path.
+                * @version 1.0
+                */
+                %persistent string NotifType {
+                    userflags %upc;
+                    on action validate call check_enum [ "", "ValueChange", "ObjectCreation", "ObjectDeletion", "OperationComplete", "Event", "AmxNotification" ];
+                    default "";
+                }
+
+                /** 
+                * Comma-separated list of strings (maximum item length 256). Each entry in the list is a Path Name, Search Path, Command reference, 
+                * or Event reference that determines the element(s) of the data model that the Subscription is applicable to.
+                * Different values of the NotifType parameter will cause the Subscription to interact with ReferenceList differently. 
+                * For example, an instance of Subscription with ValueChange will utilize the value of this parameter differently than an instance with Event.
+                * Once the value of the ReferenceList is written, the value cannot be changed as the Subscription instance is considered to be immutable. 
+                * If the value of a non-empty ReferenceList parameter needs to change, the Subscription instance MUST be deleted and a new Subscription instance created.
+                * The following bullet points describe what is allowed as a value of ReferenceList based on the different values of the NotifType parameter:
+
+                * * ValueChange: may be either a Path Name or Search Path; if an Object Path (one type of Path Name) then it is treated like a filter match such that all 
+                * supported parameters in all objects below this point will be relevant for the subscription.
+                * ObjectCreation: may be either a Path Name or Search Path as long as it only refers to a Multi-Instance Object; only the referenced Multi-Instance Objects 
+                * will be relevant for the subscription.
+                * * ObjectDeletion: may be either a Path Name or Search Path as long as it only refers to instances of a Multi-Instance Object; 
+                *   only the referenced instances (wildcard references all instances over time) of the Multi-Instance Objects will be relevant for the subscription.
+                * * OperationComplete: may be either a Path Name, Search Path, or Command reference; if an Object Path (one type of Path Name) then it is treated 
+                *   like a filter match such that all supported data model commands in all objects below this point will be relevant for the subscription.
+                * * Event: may be either a Path Name, Search Path, or Event reference; if an Object Path (one type of Path Name) then it is treated like a filter 
+                * match such that all supported Events in all objects below this point will be relevant for the subscription.
+                * * AmxNotification: may be a Path Name or Search Path. The subscription will be applied to any objects below the specified path.
+                * @version 1.0
+                */
+                %persistent csv_string ReferenceList{
+                    userflags %upc;
+                }
+
+                /**
+                * Determines whether or not this Subscription remains after the USP Agent is restarted (either via a reset of the software or reboot of the underlying device).
+                * If true, this Subscription stays in existence until either a Delete message removes it or the TimeToLive parameter expires.
+                * If false, this Subscription is automatically removed by the USP Agent whenever it is restarted.
+                * @version 1.0
+                */
+                %persistent bool Persistent{
+                    userflags %upc;
+                }
+
+                /**
+                * Specifies the duration of time (in seconds) that this Subscription remains in existence. After TimeToLive has expired, 
+                * this Subscription instance is automatically removed by the USP Agent.
+                * If the value of TimeToLive is 0, then this parameter is ignored and this Subscription stays in existence until either a
+                * Delete message removes it or the Persistent parameter determines that it needs to be removed.
+                * If the value of TimeToLive is greater than 0, then this parameter determines the length of time (from Subscription creation)
+                * until it will be automatically removed by the USP Agent (unless the Persistent parameter is false and the USP Agent is restarted,
+                * in which case it will be removed before the TimeToLive expiration). NOTE: This paramater does not count down as time moves forward;
+                * it will always read back with the same value that it was last set to.
+                * If the USP Agent is incapable of maintaining absolute time then TimeToLive will automatically expire if the USP Agent is restarted
+                * (either via a reset of the software or reboot of the underlying device) before TimeToLive expiration.
+                * @version 1.0
+                */
+                %persistent uint32 TimeToLive{
+                    userflags %upc;
+                }
+
+                /**
+                * Specifies whether or not the USP Agent attempts to re-deliver the Notification in the event that it could not be delivered to the USP Controller.
+                * When NotifRetry is true, the USP Agent MUST retry the delivery of the Notification. 
+                * This implies that the Notification MUST be generated with the "send_resp" flag set to true such that the USP Agent knows when the Notification
+                * has been successfully delivered. The retry attempt(s) are performed using the retry algorithm defined in [Section "Responses to Notifications and
+                * Notification Retry"/TR-369]. 
+                * When NotifRetry is false, the USP Agent MUST NOT retry the delivery of the Notification, and SHOULD generate the notification with "send_resp" flag set to false.
+                * @version 1.0
+                */
+                %persistent bool NotifRetry{
+                    userflags %upc;
+                }
+
+                /**
+                * Specifies the duration of time (in seconds) that the Notification associated with this Subscription will continue to be retried.
+                * After NotifExpiration has expired, if the Notification has still not been successfully delivered then the USP Agent MUST stop attempting 
+                * to re-deliver the Notification.
+                * If NotifRetry is set to false then this parameter is ignored.
+                * If NotifRetry is set to true and the value of NotifExpiration is 0, then the USP Agent will attempt to re-deliver the Notification until
+                * it has been successfully delivered or until the USP Agent is restarted (either via a reset of the software or reboot of the underlying device).
+                * If NotifRetry is set to true and the value of NotifExpiration is greater than 0, then the USP Agent will attempt to re-deliver the Notification                                 * until either it has been successfully delivered, until the length of time (from the time tha the Notification was initially attempted to be delivered) 
+                * specified in this parameter expires, or until the USP Agent is restarted (either via a reset of the software or reboot of the underlying device).
+                * NOTE: This paramater does not count down as time moves forward; it will always read back with the same value that it was last set to.
+                * @version 1.0
+                */
+                %persistent uint32 NotifExpiration{
+                    userflags %upc;
+                }
+
+                /**
+                * Contains the last known value of the parameter that the Controller subscribed to.
+                * Only used for ValueChange subscriptions with a single element in the ReferenceList that resolves to a single parameter.
+                * @version 1.0
+                */
+                %protected %persistent string LastValue{
+                    userflags %upc;
+                }
+            }
+
+            /**
+            * Request instances are created using USP Operate messages. Only Operate messages with async=true will create a Request instance in the data model.
+            * When the command of the Operate completes, then this Request instance is removed from this table.
+            * At most one entry in this table can exist with all the same values for Originator, Command and CommandKey, or with a given value for Alias.
+            * The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been assigned.
+            * @version 1.0
+            */
+            object Request[] {
+                counted with RequestNumberOfEntries;
+
+                /**
+                * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * The value MUST NOT be empty.
+                * The value MUST start with a letter.
+                * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                * The value MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias;
+
+                /**
+                * The USP Endpoint Identifier that originated the command.
+                * @version 1.0
+                */
+                %key string Originator;
+
+                /**
+                * The command to be executed. This parameter is a Path Name that addresses a Command in an Object or Object Instance.
+                * The command is a result of the evaluation of the command argument of an Operate message.
+                * @version 1.0
+                */
+                %key string Command;
+
+                /**
+                * The command_key from the USP Operate message.
+                * @version 1.0
+                */
+                %key string CommandKey;
+            
+                /**
+                * The operational status of the request to execute the command. Enumeration of:
+                * * Requested (The command has been requested but is currently not executing)
+                * * Active (The command is currently executing)
+                * * Canceling (The command has been requested to be canceled)
+                * * Canceled (The command has successfully been canceled)
+                * * Success (The command has successfully been completed its execution)
+                * * Error (The command has unsuccessfully completed its execution or has unsuccessfully been canceled)
+                * @version 1.0
+                */
+                %read-only string Status {
+                    on action validate call check_enum [ "", "Requested", "Active", "Canceling", "Canceled", "Success", "Error" ];
+                    default "Requested";
+                }
+
+                /**
+                * Update the Request.{i}.Status parameter to a given value.
+                * Returns true in case of success, false in case of failure.
+                * @version 1.0
+                */
+                %protected bool UpdateStatus(%in %strict string status);
+                
+                /**
+                * Request cancelation of this Request's command.
+                * This command completes immediately. If successful, Status will immediately change to Canceling and will change to Canceled when the cancelation is complete.
+                * @return none;
+                * @version 1.0
+                */
+                //void Cancel();
+            }
+
+            /**
+            * This command is issued to allow a Controller (with the proper permissions) to add a new certificate to Certificate.{i}.·
+            * This does not automatically produce a trust relationship with the host identified by the Certificate.
+            * To produce a trust relationship, an entry is required to exist in Controller.{i}.Credential or·
+            * ControllerTrust.Credential.{i}.Credential that references the new Certificate.{i} entry.·
+            * The Agent will use the Serial Number and Issuer fields from the input Certificate to populate the Certificate.{i}.SerialNumber
+            * and Certificate.{i}.Issuer parameters. If Certificate already has an instance with the same Certificate.{i}.SerialNumber and·
+            * Certificate.{i}.Issuer parameters, this command will fail. To replace an instance with the same Certificate.{i}.SerialNumber and
+            * Certificate.{i}.Issuer, the existing instance must first be deleted.
+            * @param Alias [Alias] An optional input the Controller can use to specify the Certificate.{i}.Alias value for the added entry.·
+            * If provided as an input and the value already exists in Certificate.{i}, this commmand will fail.
+            * @param Certificate The X.509 certificate in Privacy-enhanced Electronic Mail (PEM) [RFC7468] format.
+            * @version 1.0
+            */
+            //void AddCertificate(%in %mandatory string Alias, %in %mandatory string Certificate);
+
+            /**
+            * Each instance of this table represents information related to a X.509 certificate (see [RFC5280]) of a Controller or Certificate Authority.
+            * Instances are referenced from LocalAgent.Controller.{i}.Credential and LocalAgent.ControllerTrust.Credential.{i}.Credential.
+            * At most one entry in this table can exist with the same values for SerialNumber and Issuer, or with a given value for Alias. 
+            * The non-functional key parameter Alias is immutable and therefore MUST NOT change once it's been assigned.
+            * @version 1.0
+            */
+            %persistent object Certificate[] {
+                counted with CertificateNumberOfEntries;
+
+                /**
+                * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                * The following mandatory constraints MUST be enforced:
+                * The value MUST NOT be empty.
+                * The value MUST start with a letter.
+                * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                * The value MUST NOT change once it's been assigned.
+                * @version 1.0
+                */
+                %unique %key %persistent string Alias;
+
+                /**
+                * Enable/Disable this Certificate instance.
+                * @version 1.0
+                */
+                %persistent bool Enable;
+        
+                /**
+                * The Serial Number field in an X.509 certificate, see [RFC5280].
+                * @version 1.0
+                */
+                %key %persistent string SerialNumber;
+
+                /**
+                * The Issuer field in an X.509 certificate, see [RFC5280]; i.e. the Distinguished Name (DN) of the entity who has signed the certificate.
+                * @version 1.0
+                */
+                %key %persistent string Issuer;
+
+                /**
+                * This command is issued to allow a Controller to request the value of a fingerprint calculated for the specified table entry using the input FingerprintAlgorithm.
+                * @param FingerprintAlgorithm The algorithm to be used to calculate the requested fingerprint.
+                *     The value MUST be one the Agent supports, as noted in SupportedFingerprintAlgorithms. Enumeration of:
+                *     SHA-1 (As specified in [RFC3174])
+                *     SHA-224 (As specified in [RFC6234])
+                *     SHA-256 (As specified in [RFC6234])
+                *     SHA-384 (As specified in [RFC6234])
+                *     SHA-512 (As specified in [RFC6234])
+                * @param Fingerprint The value of the fingerprint.
+                * @version 1.0
+                */
+                //void GetFingerprint(%in %mandatory string FingerprintAlgorithm, %out string Fingerprint);
+            
+            }
+            
+            /**
+            * This object contains information that an Agent applies when establishing a trust relationship with a Controller.
+            * @version 1.0
+            */
+            %persistent object ControllerTrust {
+
+                /**
+                * Each list item MUST be the Path Name of a row in the Role table. If the referenced object is deleted, the corresponding item MUST be removed from the list.
+                * Comma-separated list (up to 1 items) of strings, each entry is a Role that is associated with Controllers whose identity cannot be authenticated. 
+                * The value of the UntrustedRole parameter is appended to the LocalAgent.Controller.{i}.AssignedRole parameter.
+                * In some instances, this policy is set by the Agent and cannot be modified by Controllers. If the Agent does not allow modification of this parameter,                           * the Agent MUST respond with an error to the request to set this parameter.
+                * @version 1.0
+                */
+                %persistent csv_string UntrustedRole;
+
+                /**
+                * The value MUST be the Path Name of a row in the Role table. If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                * The Role that is associated with Controllers indicate banned access.
+                * When assigned to a Controller or associated with an entry in the Credential table, this MUST be the only value of the BannedRole parameter of the
+                * LocalAgent.Controller.{i}.AssignedRole parameter.
+                * The Agent SHOULD refuse to accept USP messages from, or send USP messages to, any Controller that has this Role.
+                * @version 1.0
+                */
+                %persistent string BannedRole;
+
+                /**
+                * When true, Agent has active policy that allows for self-signed certificates and certificates from unknown Certificate Authorities 
+                * (CAs) to be trusted on first use (TOFU).
+                * @version 1.0
+                */
+                %persistent bool TOFUAllowed;
+
+                /**
+                * Inactivity timer in seconds.
+                * This timer is started when trust on first use (TOFU) policy is used to accept a Controller certificate. 
+                * If no USP Message is received before this timer elapses, the Agent MUST tear down the MTP connection and underlying (D)TLS session.
+                * A value of 0 means that the TOFU inactivity timer is effectively disabled.
+                * @version 1.0
+                */
+                %persistent uint32 TOFUInactivityTimer;
+
+                /**
+                * This command is issued to retrieve the instruction for the referenced challenge.
+                * There is at most one (1) outstanding RequestChallenge for a requesting Controller.
+                * As such, any new challenges with a different value of the ChallengeRef parameter are denied until a successful response to the outstanding challenge 
+                * is received by the Agent or the current RequestChallenge expires.
+                * When the value of the ChallengeRef parameter defined in the RequestChallenge does not exist, the Agent returns an "Invalid Value" error.
+                * @version 1.0
+                */
+                //void RequestChallenge(%in %mandatory string ChallengeRef, %in int32 RequestExpiration, %out string Instruction, %out string InstructionType, %out string ValueType, %out string ChallengeID);
+
+                /**
+                * This command is issued to return the response of challenge.
+                * @param ChallengeID The challenge identifier the Controller uses to correlate the challenge request with a response.
+                * @param Value The value of the challenge that is specific to the type of challenge. The challenge value is provided by the external party to the Controller.
+                * @version 1.0
+                */
+                //void ChallengeResponse(%in %mandatory string ChallengeID, %in %mandatory string Value);
+
+                /**
+                * Each instance of this table represents a Role that can be assigned to or inherited by a Controller via the Controller Trust mechanism
+                * The Role contains a set of permissions that determine how the Controller can interact with the data model.
+                * If multiple permission entries associated with this table contain a Target that evaluates to the same instantiated Object/Parameter for multiple Roles, then the permissions to be used are a union of the identified permissions.
+                * At most one entry in this table can exist with a given value for Name, or with a given value for Alias.
+                * @version 1.0
+                */
+                %persistent object Role[] {
+                    counted with RoleNumberOfEntries;
+                    
+                    /**
+                    * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                    * The following mandatory constraints MUST be enforced:
+                    * The value MUST NOT be empty.
+                    * The value MUST start with a letter.
+                    * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                    * The value MUST NOT change once it's been assigned.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Alias;
+
+                    /**
+                    * Enable/Disable this Role instance.
+                    * @version 1.0
+                    */
+                    %persistent bool Enable;
+
+                    /**
+                    * The Role assigned to this Role instance.
+                    * If the value isn't assigned by the Controller on creation, the Agent MUST choose an initial value that doesn't conflict with any existing entries.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Name;
+
+                    /**
+                    * Each instance of this table represents the permissions that are extended to a set of Targets for a specified Role.
+                    * If there are multiple entries in this table for a specific Role where the Targets overlap, the permissions for the entry with the highest value takes priority over all others.
+                    * At most one entry in this table can exist with a given value for Order, or with a given value for Alias.
+                    * @version 1.0
+                    */
+                    %persistent object Permission[] {
+                        counted with PermissionNumberOfEntries;
+
+                        /**
+                        * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                        * The following mandatory constraints MUST be enforced:
+                        * The value MUST NOT be empty.
+                        * The value MUST start with a letter.
+                        * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                        * The value MUST NOT change once it's been assigned.
+                        * @version 1.0
+                        */
+                        %unique %key %persistent string Alias;
+    
+                        /**
+                        * Enable/Disable this Permission instance.
+                        * @version 1.0
+                        */
+                        %persistent bool Enable = false;
+    
+                        /**
+                        * The order (relative priority) to use when determining the permissions for overlapping Targets that are contained within the same Role.
+                        * The larger value of this parameter takes priority over a permission with a smaller value (i.e., 0 has the lowest priority).
+                        * @version 1.0
+                        */
+                        %unique %key %persistent uint32 Order;
+
+                        /**
+                        * Comma-separated list of strings, each entry is a target to which the value of the permissions parameters are assigned.
+                        * When an entry is a value of a Partial Path, the permissions are associated to that Object and any child Object/Parameter.
+                        * When the value of an entry is an Object instance then the permissions are associated to all Parameters of the Object instance.
+                        * When an entry is a value of a Search Path as defined in [TR-369] that resolves to zero or more Parameter Paths,
+                        * then all Parameter Paths that result from the evaluation of the Search Path are subject to the permissions assigned by this Permission instance.
+                        * @version 1.0
+                        */
+                        %persistent csv_string Targets;
+
+                        /**
+                        * The permissions of a Role for the specified Targets.
+                        * A string of 4 characters where each character represents a permission ("r" for Read, "w" for Write, "x" for Execute", and "n" for Notify).
+                        * The string is always in the same order (rwxn) and the lack of a permission is signified by a "-" character (e.g., r--n).
+                        * The following describes the meaning of the permissions for Parameter type of Targets:
+                        * * Read: Grants the capability to read the value of the Parameter via Get and read the meta-information of the Parameter via GetSupportedDM.
+                        * * Write: Grants the capability to update the value of the Parameter via Add or Set.
+                        * * Execute: Grants no capabilities; Parameters can not be executed.
+                        * * Notify: Grants the capability to use this Parameter in the ReferenceList of a ValueChange Subscription. 
+                        * @version 1.0
+                        */
+                        %persistent string Param;
+
+                        /**
+                        * The permissions of a Role for the specified Targets.
+                        * A string of 4 characters where each character represents a permission ("r" for Read, "w" for Write, "x" for Execute", and "n" for Notify).
+                        * The string is always in the same order (rwxn) and the lack of a permission is signified by a "-" character (e.g., r--n).
+                        * The following describes the meaning of the permissions for Object type of Targets:
+                        * * Read: Grants the capability to read the meta-information of the Object via GetSupportedDM.
+                        * * Write: Grants no capabilities for Static Objects. Grants the capability to create a new instance of a Multi-Instanced Object via Add (e.g. Device.LocalAgent.Controller.).
+                        * * Execute: Grants no capabilities; Objects are not executable and Commands are controlled by the CommandEventPermissions.
+                        * * Notify: Grants the capability to use this Object in the ReferenceList of an ObjectCreation (for multi-instance objects only) Subscription. 
+                        * @version 1.0
+                        */
+                        %persistent string Obj;
+
+                        /**
+                        * The permissions of a Role for the specified Targets.
+                        * A string of 4 characters where each character represents a permission ("r" for Read, "w" for Write, "x" for Execute", and "n" for Notify).
+                        * The string is always in the same order (rwxn) and the lack of a permission is signified by a "-" character (e.g., r--n).
+                        * The following describes the meaning of the permissions for Instantiated Object type of Targets:
+                        * * Read: Grants the capability to read the instance numbers and unique keys of the Instantiated Object via GetInstances and read the value of Parameters related to the Instantiated Object via a Get containing a search expression or wildcard in place of the instance identifier.
+                        * * Write: Grants the capability to remove an existing instance of an Instantiated Object via Delete (e.g. Device.LocalAgent.Controller.1.).
+                        * * Execute: Grants no capabilities; Object Instances are not executable and Commands are controlled by the CommandEventPermissions.
+                        * * Notify: Grants the capability to use this Instantiated Object in the ReferenceList of an ObjectDeletion Subscription. 
+                        * @version 1.0
+                        */
+                        %persistent string InstantiatedObj;
+
+                        /**
+                        * The permissions of a Role for the specified Targets.
+                        * A string of 4 characters where each character represents a permission ("r" for Read, "w" for Write, "x" for Execute", and "n" for Notify).
+                        * The string is always in the same order (rwxn) and the lack of a permission is signified by a "-" character (e.g., r--n).
+                        * The following describes the meaning of the permissions for Command and Event type of Targets:
+                        * * Read: Grants the capability to read the meta-information of the Command (including input and output arguments) and Event (including arguments) via GetSupportedDM.
+                        * * Write: Grants no capabilities; Commands are executed instead of written to and Events are read only.
+                        * * Execute: Grants the capability to execute the Command via Operate, but grants no capabilities to an Event.
+                        * * Notify: Grants the capability to use this Event or Command in the ReferenceList of an Event or OperationComplete Subscription. 
+                        * @version 1.0
+                        */
+                        %persistent string CommandEvent;
+                    }
+                }
+
+                /**
+                * Each instance of this table represents a trusted credential. The credential can be that of a certificate authority (CA) for a Controller whose EndpointID is unknown.
+                * When a credential is supplied to the Agent by a Controller during authentication, the credentials in this table are used to determine if any of the supplied certificates (including those in the chain of trust) are considered "trusted".
+                * If the Controller authenticated via an entry in this table is not previously known to the Agent, the associated Role entry is automatically applied to the Controller.
+                * At most one entry in this table can exist with a given value for Credential, or with a given value for Alias.
+                * @version 1.0
+                */
+                %persistent object Credential[] {
+                    counted with CredentialNumberOfEntries;
+
+                    /**
+                    * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                    * The following mandatory constraints MUST be enforced:
+                    * The value MUST NOT be empty.
+                    * The value MUST start with a letter.
+                    * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                    * The value MUST NOT change once it's been assigned.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Alias;
+
+                    /**
+                    * Enable/Disable this Credential instance.
+                    * @version 1.0
+                    */
+                    %persistent bool Enable;
+
+                    /**
+                    * Each list item MUST be the Path Name of a row in the Role table. If the referenced object is deleted, the corresponding item MUST be removed from the list.
+                    * Comma-separated list of strings, the (set of) Role(s) applied to a Controller authenticated through this Credential instance.
+                    * The roles are added to the Controller's current list of Roles by replacing the value of the Controller.{i}.InheritedRole parameter.
+                    * If the Controller is already known to the Agent, with an associated Role, this parameter has no impact.
+                    * @version 1.0
+                    */
+                    %persistent csv_string Role;
+
+                    /**
+                    * The value MUST be the Path Name of a row in the Certificate table.
+                    * If the referenced object is deleted, the parameter value MUST be set to an empty string.
+                    * A reference to the Certificate.{i} instance for use in the authentication of certificates provided by a Controller and authorization of Controllers,
+                    * and for authentication of certificates used for MTP encryption.
+                    * If the value isn't assigned by the Controller on creation, the Agent MUST choose an initial value that doesn't conflict with any existing entries.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Credential;
+
+                    /**
+                    * Identifies what usages the Certificate Authority (CA) authenticated by the associated credential is trusted to authorize. Enumeration of:
+                    * * MTP-only (The CA can only authorize MTP (domain) connectivity, and cannot authenticate Controllers)
+                    * * MTP-and-USP (The CA can authorize MTP (domain) connectivity and authenticate Controllers)
+                    * * MTP-and-broker (The CA can authorize MTP (domain) connectivity and the presenter of this certificate is trusted to have authenticated the identity of Endpoints whose Records it transmits such that the from_id can be trusted without additional authentication.
+                    *   See ["Authentication and Authorization"/TR-369] for additional description of the Trusted Broker function) 
+                    * @version 1.0
+                    */
+                    %persistent string AllowedUses {
+                        on action validate call check_enum [ "", "MTP-only", "MTP-and-USP", "MTP-and-broker" ];
+                        default "";
+                    }
+                }
+
+                /**
+                * Each instance of this table represents information that is used to challenge a Controller in order to assign a Role to the Controller or to determine the authenticity of a Certificate.
+                * The Controller requests a type of challenge from an Agent using the RequestChallenge command.
+                * The Agent returns the value of the Instruction for that type of challenge to the Controller which the Controller then provides a third-party.
+                * The third-party responds to the Instruction which the Controller then sends to the Agent using the ChallengeResponse command.
+                * The Agent verifies the response to the Challenges and executes an implementation specific Agent logic in order to establish trust with the Controller.
+                * This could include (but is not limited to):
+                * * Assignment of roles to the Controller is done by appending the non-duplicate roles of the Role parameter to the value of the Controller.{i}.AssignedRole parameter.
+                * * Use the Controller's certificate to which the challenge response was received in order to authenticate the identity of the Controller. 
+                * At most one entry in this table can exist with a given value for Alias.
+                * @version 1.0
+                */
+                %persistent object Challenge[] {
+                    counted with ChallengeNumberOfEntries;
+
+                    /**
+                    * [Alias] A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+                    * The following mandatory constraints MUST be enforced:
+                    * The value MUST NOT be empty.
+                    * The value MUST start with a letter.
+                    * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an "cpe-" prefix. 
+                    * The value MUST NOT change once it's been assigned.
+                    * @version 1.0
+                    */
+                    %unique %key %persistent string Alias;
+
+                    /**
+                    * The description of this Challenge instance.
+                    * @version 1.0
+                    */
+                    %persistent string Description;
+    
+                    /**
+                    * Each list item MUST be the Path Name of a row in the Role table. If the referenced object is deleted, the corresponding item MUST be removed from the list.
+                    * Comma-separated list of strings, the (set of) role(s) appended (non-duplicate values only) to the value of the Controller.{i}.AssignedRole parameter.
+                    * @version 1.0
+                    */
+                    %persistent csv_string Role;
+
+                    /**
+                    * Enable/Disable this Challenge instance.
+                    * @version 1.0
+                    */
+                    %persistent bool Enable;
+
+                    /**
+                    * The type of challenge that will be verified from the challenge response provided by the third-party through the Controller. Enumeration of:
+                    * * Passphrase (The challenge uses a passphrase the third-party is expected to match) 
+                    * @version 1.0
+                    */
+                    %persistent string Type {
+                        on action validate call check_enum [ "", "Passphrase" ];
+                        default "";
+                    }
+
+                    /**
+                    * The value of the challenge that is specific to the type of challenge.
+                    * When read, this parameter returns an empty string, regardless of the actual value.
+                    * @version 1.0
+                    */
+                    %persistent string Value;
+
+                    /**
+                    * The media type with a format as defined by [RFC6838] of the content of the Value parameter. Enumeration of:
+                    * * text/plain
+                    * * image/jpeg 
+                    * @version 1.0
+                    */
+                    %persistent string ValueType {
+                        on action validate call check_enum [ "", "text/plain", "image/jpeg" ];
+                        default "";
+                    }
+
+                    /**
+                    * The instruction that is provided to the external party by the Controller requesting the challenge.
+                    * @version 1.0
+                    */
+                    %persistent string Instruction;
+
+                    /**
+                    * The media type with a format as defined by [RFC6838] of the content of the Instruction parameter. Enumeration of:
+                    * * text/plain
+                    * * image/jpeg
+                    * * text/html 
+                    * @version 1.0
+                    */
+                    %persistent string InstructionType {
+                        on action validate call check_enum [ "", "text/plain", "image/jpeg", "text/html" ];
+                        default "";
+                    }
+
+                    /**
+                    * The number of consecutive failed ChallengeResponse() attempts against this Challenge instance (as determined by the RequestChallenge().ChallengeRef associated with ChallengeResponse().ChallengeID parameters)
+                    * that are allowed before a LockoutPeriod is started for this Challenge instance.
+                    * Counts of failed attempts for a Challenge instance are reset after a successful ChallengeResponse() for the Challenge instance or after a started LockoutPeriod expires.
+                    * @version 1.0
+                    */
+                    uint32 Retries;
+
+                    /**
+                    * Once the Retries value has been reached by failed ChallengeResponse() attempts against this Challenge instance (as determined by the RequestChallenge().ChallengeRef associated with ChallengeResponse().ChallengeID parameters),
+                    * the value of this parameter represents the amount of time (in seconds) that the Agent will prevent any ChallengeResponse() or RequestChallenge() against this Challenge instance from succeeding.
+                    * Any attempt to issue a RequestChallenge() or ChallengeResponse() command where the associated RequestChallenge().ChallengeRef points to this Challenge instance during the lockout period will result in an Error response with 7002 as the error code.
+                    * When a started lockout period has expired, the count of failed attempts for this Challenge instance will be reset.
+                    * If the Agent chooses to delete ChallengeResponse().ChallengeID values for a locked out Challenge, the Agent can send the 7004 error code for values it does not recognize.
+                    * A value of zero means that a lockout period doesn't apply and the RequestChallenge() command can be attempted without the need to wait between failed challenges.
+                    * @version 1.0
+                    */
+                    %persistent int32 LockoutPeriod;
+                }
+            }
+        }
+    }
+}
+
+%populate {
+}
+

@@ -9,7 +9,6 @@ HEADERS = $(wildcard $(INCDIR)/$(TARGET)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c) $(wildcard $(COMMON_SRC_DIR)/*.c)
 
 WRAP_FUNC=-Wl,--wrap=
-# MOCK_WRAP +=  ftx_request_send
 MOCK_WRAP=  
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
@@ -20,7 +19,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
-		   -lamxc -lamxj -lamxp -lamxd -lamxo -lamxb -lamxut \
+		   -lamxc -lamxj -lamxp -lamxd -lamxo -lamxb -lamxa -lamxut \
 		   -ldl -lpthread -lsahtrace -limtp -lfiletransfer
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

@@ -32,7 +32,7 @@ else
 	CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo -lsahtrace -limtp -lfiletransfer
+LDFLAGS += -shared -fPIC $(STAGING_LIBDIR) -lamxc -lamxj -lamxp -lamxd -lamxb -lamxo -lamxa -lsahtrace -limtp -lfiletransfer
 LDFLAGS += -ldl $(shell pkg-config --libs zlib)
 
 # targets

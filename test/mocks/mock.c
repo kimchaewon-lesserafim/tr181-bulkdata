@@ -93,3 +93,9 @@ amxd_dm_t* mock_get_dm(void) {
 CONSTRUCTOR static void mock_expr_functions_init(void) {
     amxp_expr_add_value_fn("search_path", mock_search_path);
 }
+
+int __wrap_amxa_get(UNUSED amxb_bus_ctx_t* bus_ctx, const char* object, UNUSED const char* acl, UNUSED int32_t depth, UNUSED amxc_var_t* ret, UNUSED int timeout) {
+    printf("Mock amxa_get called for object %s\n", object);
+    fflush(stdout);
+    return 0;
+}

@@ -121,6 +121,10 @@ const cstring_t bulkdata_profile_get_control_file_format(amxd_object_t* profile)
     return amxc_var_constcast(cstring_t, amxd_object_get_param_value(profile, "ControlFileFormat"));
 }
 
+const cstring_t bulkdata_profile_get_controller(amxd_object_t* profile) {
+    return amxc_var_constcast(cstring_t, amxd_object_get_param_value(profile, "Controller"));
+}
+
 static int bulkdata_start_profiles_callback(UNUSED amxd_object_t* profiles,
                                             amxd_object_t* profile,
                                             UNUSED void* priv) {

@@ -52,8 +52,12 @@
 **
 ****************************************************************************/
 
+#include <debug/sahtrace_macros.h>
+
 #include "bulkdata.h"
+#include "bulkdata_profile.h"
 #include "bulkdata_profile_parameter.h"
+#include "bulkdata_profile_acl.h"
 
 #define ME "parameter"
 
@@ -71,7 +75,7 @@ const cstring_t bulkdata_parameter_get_name(amxd_object_t* parameter) {
     return amxc_var_constcast(cstring_t, amxd_object_get_param_value(parameter, "Name"));
 }
 
-const cstring_t bulkdata_parameter_get_refrence(amxd_object_t* parameter) {
+const cstring_t bulkdata_parameter_get_reference(amxd_object_t* parameter) {
     return amxc_var_constcast(cstring_t, amxd_object_get_param_value(parameter, "Reference"));
 }
 
@@ -121,29 +125,36 @@ static void bulkdata_replace_with_name(const char* name, const char* reference, 
 }
 
 static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_t* json) {
-    SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
-    const cstring_t name = bulkdata_parameter_get_name(parameter);
-    const cstring_t reference = bulkdata_parameter_get_refrence(parameter);
+    const cstring_t name = NULL;
+    const cstring_t reference = NULL;
+    char* cpy = NULL;
+    char* root_object = NULL;
+    amxb_bus_ctx_t* ctx = NULL;
+    amxc_var_t ref_values;
 
-    if(!reference) {
-        return;
-    }
+    amxc_var_init(&ref_values);
+
+    when_null_trace(parameter, exit, ERROR, "Parameter is NULL");
+    SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
+
+    name = bulkdata_parameter_get_name(parameter);
+    reference = bulkdata_parameter_get_reference(parameter);
+    when_null_trace(reference, exit, ERROR, "Reference is NULL");
+
+    when_failed_trace(bulkdata_profile_acl_check_permission(parameter), exit, ERROR, "ACL check failed for %s", reference);
 
     /* Get object path with the '.' */
-    char* cpy = strdup(reference);
-    if(!cpy) {
-        return;
-    }
-    char* root_object = strtok(cpy, ".");
+    cpy = strdup(reference);
+    when_null_trace(cpy, exit, ERROR, "Unable to duplicate reference %s", reference);
+
+    root_object = strtok(cpy, ".");
     SAH_TRACEZ_INFO(ME, "root_object = %s", root_object);
 
     /* Get bus ctx */
-    amxb_bus_ctx_t* ctx = amxb_be_who_has(root_object);
-    SAH_TRACEZ_INFO(ME, "Bus ctx is %s", ctx ? "not null" : "null");
+    ctx = amxb_be_who_has(root_object);
+    when_null_trace(ctx, exit, ERROR, "Bus ctx is null");
 
     /* Get value */
-    amxc_var_t ref_values;
-    amxc_var_init(&ref_values);
     /* Set depth to 0 if reference is a parameter, -1 is it's an object */
     bool ref_is_object = (reference[strlen(reference) - 1] == '.');
     amxb_get(ctx, reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
@@ -172,33 +183,40 @@ static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_
         }
     }
 
+exit:
     /* Cleanup */
     free(cpy);
     amxc_var_clean(&ref_values);
 }
 
 static void bulkdata_retrieve_parameter_csv(amxd_object_t* parameter, amxc_var_t* csv) {
-    SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
-    const cstring_t name = bulkdata_parameter_get_name(parameter);
-    const cstring_t reference = bulkdata_parameter_get_refrence(parameter);
+    const cstring_t name = NULL;
+    const cstring_t reference = NULL;
     char* cpy = NULL;
     char* root_object = NULL;
+    amxb_bus_ctx_t* ctx = NULL;
     amxc_var_t ref_values;
 
     amxc_var_init(&ref_values);
+
+    when_null_trace(parameter, exit, ERROR, "Parameter is NULL");
+    SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
+    name = bulkdata_parameter_get_name(parameter);
+    reference = bulkdata_parameter_get_reference(parameter);
     when_null(reference, exit);
+
+    when_failed_trace(bulkdata_profile_acl_check_permission(parameter), exit, ERROR, "ACL check failed for %s", reference);
 
     /* Get object path with the '.' */
     cpy = strdup(reference);
-    when_null(cpy, exit);
+    when_null_trace(cpy, exit, ERROR, "Unable to duplicate reference %s", reference);
 
     root_object = strtok(cpy, ".");
     SAH_TRACEZ_INFO(ME, "root_object = %s", root_object);
 
     /* Get bus ctx */
-    amxb_bus_ctx_t* ctx = amxb_be_who_has(root_object);
-    SAH_TRACEZ_INFO(ME, "Bus ctx is %s", ctx ? "not null" : "null");
-
+    ctx = amxb_be_who_has(root_object);
+    when_null_trace(ctx, exit, ERROR, "Bus ctx is null");
     /* Get value */
     /* Set depth to 0 if reference is a parameter, -1 is it's an object */
     bool ref_is_object = (reference[strlen(reference) - 1] == '.');

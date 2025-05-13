@@ -5,6 +5,12 @@
     // Application name
     name = "tr181-bulkdata";
 
+    // odl parser config options
+    acl_dir = "${prefix}/cfg/etc/acl";
+    
+    // checking for acl
+    acl_check_enabled = false;
+
     // main files
     defaults_dir = "${name}_defaults/";
 
@@ -23,7 +29,9 @@
         "http" = "${default_trace_zone_level}",
         "mqtt" = "${default_trace_zone_level}",
         "request_uri_parameter" = "${default_trace_zone_level}",
-        "actions" = "${default_trace_zone_level}"
+        "actions" = "${default_trace_zone_level}",
+        "acl" = "${default_trace_zone_level}",
+        "http" = "${default_trace_zone_level}"
     };
     mqtt-socket-dir = "/var/run/imtp/";
     needs-time-sync = true;

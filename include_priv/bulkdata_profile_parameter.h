@@ -68,7 +68,7 @@ typedef enum _profile_encoding {
 
 amxd_object_t* bulkdata_get_parameter_object(amxd_object_t* profile);
 const cstring_t bulkdata_parameter_get_name(amxd_object_t* parameter);
-const cstring_t bulkdata_parameter_get_refrence(amxd_object_t* parameter);
+const cstring_t bulkdata_parameter_get_reference(amxd_object_t* parameter);
 amxc_var_t* bulkdata_retrieve_parameters(amxd_object_t* profile, profile_encoding encoding);
 
 #ifdef __cplusplus

@@ -81,6 +81,7 @@ extern "C"
 #include <amxd/amxd_path.h>
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
+#include <amxa/amxa.h>
 #include <debug/sahtrace.h>
 
 #define ROOT_OBJECT_NAME "BulkData."
