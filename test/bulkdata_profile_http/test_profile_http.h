@@ -65,5 +65,6 @@ void test_can_send_report_via_http_put_with_certif(void** state);
 void test_can_send_report_via_http_post_with_certif(void** state);
 void test_can_send_report_via_http_post_csv_ParameterPerColumn(void** state);
 void test_can_send_report_via_http_post_csv_ParameterPerRow(void** state);
+void test_can_send_report_via_http_retry(void** state);
 
 #endif // __TEST_PROFILE_HTTP_H__

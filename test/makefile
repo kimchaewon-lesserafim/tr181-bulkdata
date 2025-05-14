@@ -16,7 +16,7 @@ clean:
 
 coverage: $(OBJDIR)/$(COVERREPORT)/
 	@cd $(OBJDIR) && \
-	for i in $$(find . -type f -iname "*.o" ! -iname "*_mock.o" ! -iname "mock.o" ! -iname "mock_lib_filetransfer.o"); do \
+	for i in $$(find . -type f -iname "*.o" ! -iname "*_mock.o" ! -iname "mock.o" ! -iname "mock_lib_filetransfer.o" ! -iname "http_profile_http_ftx_helper.o"); do \
 		gcov -c -b -f --long-file-names --preserve-paths $$i > /dev/null; \
     done
 	@cd $(OBJDIR) && for i in $$(find . -name "*.h.gcov"); do rm $$i > /dev/null; done

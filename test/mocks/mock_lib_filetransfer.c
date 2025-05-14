@@ -70,10 +70,15 @@
 #include <amxc/amxc.h>
 #include "filetransfer/filetransfer.h"
 #include "mock_lib_filetransfer.h"
+#include "http_profile_http_ftx_helper.h"
 
 int __wrap_ftx_request_send(ftx_request_t* req) {
     assert_non_null(req);
-    // assert_non_null(req->reply_handler);
-    // req->reply_handler(req, req->userdata);
+    assert_non_null(req->reply_handler);
+
+    // checks about the messages to be sent via http
+    parseResponseUserData(req);
+
+    req->reply_handler(req, req->userdata);
     return 0;
 }

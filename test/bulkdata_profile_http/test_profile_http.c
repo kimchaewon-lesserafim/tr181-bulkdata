@@ -79,6 +79,7 @@ int test_http_profile_setup(UNUSED void** state) {
     const char* odl_bulkdata = "../common/tr181-bulkdata_test_http_profiles.odl";
     const char* odl_device = "../common/test_device.odl";
     const char* odl_mqtt = "../common/tr181-mqtt.odl";
+    const char* odl_deviceInfo = "../common/tr181-deviceInfo.odl";
     amxo_parser_t* parser = NULL;
 
     test_setup(NULL);
@@ -88,6 +89,7 @@ int test_http_profile_setup(UNUSED void** state) {
     assert_int_equal(amxo_parser_parse_file(parser, odl_bulkdata, amxd_dm_get_root(mock_get_dm())), 0);
     assert_int_equal(amxo_parser_parse_file(parser, odl_device, amxd_dm_get_root(mock_get_dm())), 0);
     assert_int_equal(amxo_parser_parse_file(parser, odl_mqtt, amxd_dm_get_root(mock_get_dm())), 0);
+    assert_int_equal(amxo_parser_parse_file(parser, odl_deviceInfo, amxd_dm_get_root(mock_get_dm())), 0);
     return 0;
 }
 
@@ -183,7 +185,7 @@ void test_can_add_profile_http(UNUSED void** state) {
 }
 
 void test_can_send_report_via_http_post_json(UNUSED void** state) {
-    const char* profile = "BulkData.Profile.HTTP_POST.";
+    const char* profile = "BulkData.Profile.HTTP_POST_JSON_ObjectHierarchy.";
     set_bulkdata_profile_enable(profile, true);
     handle_events();
     dump_path(profile, -1);
@@ -196,7 +198,7 @@ void test_can_send_report_via_http_post_json(UNUSED void** state) {
 
 void test_can_send_report_via_http_put_json(UNUSED void** state) {
     // HTTP_PUT
-    const char* profile = "BulkData.Profile.HTTP_POST.";
+    const char* profile = "BulkData.Profile.HTTP_POST_JSON_ObjectHierarchy.";
     set_bulkdata_profile_enable(profile, true);
     handle_events();
     go_to_future_ms(15000);
@@ -206,8 +208,8 @@ void test_can_send_report_via_http_put_json(UNUSED void** state) {
 }
 
 void test_can_send_report_via_http_put_with_certif(UNUSED void** state) {
-    // HTTP_PUT_CA
-    const char* profile = "BulkData.Profile.HTTP_PUT_CA.";
+    // HTTP_PUT_Cert_JSON_ObjectHierarchy
+    const char* profile = "BulkData.Profile.HTTP_PUT_Cert_JSON_ObjectHierarchy.";
     set_bulkdata_profile_enable(profile, true);
     handle_events();
     go_to_future_ms(12000);
@@ -217,8 +219,8 @@ void test_can_send_report_via_http_put_with_certif(UNUSED void** state) {
 }
 
 void test_can_send_report_via_http_post_with_certif(UNUSED void** state) {
-    // HTTP_POST_CA
-    const char* profile = "BulkData.Profile.HTTP_POST_CA.";
+    // HTTP_POST_Cert_JSON_ObjectHierarchy
+    const char* profile = "BulkData.Profile.HTTP_POST_Cert_JSON_ObjectHierarchy.";
     set_bulkdata_profile_enable(profile, true);
     handle_events();
     go_to_future_ms(12000);
@@ -228,8 +230,8 @@ void test_can_send_report_via_http_post_with_certif(UNUSED void** state) {
 }
 
 void test_can_send_report_via_http_post_csv_ParameterPerRow(UNUSED void** state) {
-    // HTTP_POST_CSV
-    const char* profile = "BulkData.Profile.HTTP_POST_CSV.";
+    // HTTP_POST_CSV_ParameterPerRow
+    const char* profile = "BulkData.Profile.HTTP_POST_CSV_ParameterPerRow.";
     set_bulkdata_profile_enable(profile, true);
     handle_events();
     go_to_future_ms(12000);
@@ -244,6 +246,23 @@ void test_can_send_report_via_http_post_csv_ParameterPerColumn(UNUSED void** sta
     set_bulkdata_profile_enable(profile, true);
     handle_events();
     go_to_future_ms(12000);
+
+    set_bulkdata_profile_enable(profile, false);
+    handle_events();
+}
+
+void test_can_send_report_via_http_retry(UNUSED void** state) {
+    const char* profile = "BulkData.Profile.HTTP_CSV_Retry.";
+    set_bulkdata_profile_enable(profile, true);
+    go_to_future_ms(10000);
+    handle_events();
+    go_to_future_ms(20000);
+    handle_events();
+    go_to_future_ms(40000);
+    handle_events();
+
+    go_to_future_ms(40000);
+    handle_events();
 
     set_bulkdata_profile_enable(profile, false);
     handle_events();

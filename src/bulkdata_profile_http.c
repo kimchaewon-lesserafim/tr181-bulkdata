@@ -124,6 +124,10 @@ bool bulkdata_http_get_persist_across_reboot(amxd_object_t* http) {
     return amxd_object_get_value(bool, http, "PersistAcrossReboot", NULL);
 }
 
+const cstring_t bulkdata_http_get_certificate(amxd_object_t* http) {
+    return amxc_var_constcast(cstring_t, amxd_object_get_param_value(http, "CACertificate"));
+}
+
 static amxd_status_t bulkdata_profile_http_send_ftx_request(ftx_request_t* ftx_request, amxc_var_t* userdata);
 
 static int http_request_set_header(ftx_request_t* request, const cstring_t encoding, const cstring_t compression, const cstring_t report_format, bool user_date_header) {
@@ -136,9 +140,13 @@ static int http_request_set_header(ftx_request_t* request, const cstring_t encod
     if(strncmp(encoding, "JSON", sizeof("JSON")) == 0) {
         when_failed_trace(ftx_request_set_http_header(request, "Content-Type", "application/json"), exit, ERROR, "Could not set Content Type");
     } else if(strncmp(encoding, "CSV", sizeof("CSV")) == 0) {
-        when_failed_trace(ftx_request_set_http_header(request, "Content-Type", "application/csv"), exit, ERROR, "Could not set Content Type");
+        when_failed_trace(ftx_request_set_http_header(request, "Content-Type", "text/csv"), exit, ERROR, "Could not set Content Type");
+        // CSV header
+        when_failed_trace(ftx_request_set_http_header(request, "header", "present"), exit, ERROR, "Could not set header is present for CSV report");
     }
-
+    // charset
+    when_failed_trace(ftx_request_set_http_header(request, "charset", "UTF-8"), exit, ERROR, "Could not set charset");
+    // report format
     when_failed_trace(ftx_request_set_http_header(request, "BBF-Report-Format", report_format), exit, ERROR, "Could not set reportFormat");
 
     // compression
@@ -160,6 +168,7 @@ static int http_request_set_header(ftx_request_t* request, const cstring_t encod
                          tm.tm_hour,
                          tm.tm_min,
                          tm.tm_sec);
+        // Date
         when_failed(ftx_request_set_http_header(request, "Date", amxc_string_get(&header_str, 0)), exit);
     }
     ret = 0;
@@ -316,6 +325,7 @@ static void bulkdata_profile_http_ftx_set_user_data(amxd_object_t* profile,
     const char* password = NULL;
     const char* username = NULL;
     const char* encoding = NULL;
+    const char* certificate = NULL;
     char* report_format = NULL;
     encoding = bulkdata_profile_get_encoding_type(profile);
 
@@ -328,6 +338,7 @@ static void bulkdata_profile_http_ftx_set_user_data(amxd_object_t* profile,
 
     password = bulkdata_http_get_password(http_obj);
     username = bulkdata_http_get_username(http_obj);
+    certificate = bulkdata_http_get_certificate(http_obj);
 
     amxc_var_set_type(userdata, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, userdata, "url", amxc_string_get(url, 0));
@@ -339,6 +350,9 @@ static void bulkdata_profile_http_ftx_set_user_data(amxd_object_t* profile,
     if(username && (username[0] != '\0') && (password) && (password[0] != '\0')) {
         amxc_var_add_key(cstring_t, userdata, "username", username);
         amxc_var_add_key(cstring_t, userdata, "password", password);
+    }
+    if((NULL != certificate) && (certificate[0] != '\0')) {
+        amxc_var_add_key(cstring_t, userdata, "certificate", certificate);
     }
     amxc_var_add_key(cstring_t, userdata, "method", bulkdata_http_get_method(http_obj));
 
@@ -365,6 +379,7 @@ static amxd_status_t bulkdata_profile_http_send_ftx_request(ftx_request_t* ftx_r
     const cstring_t url = GET_CHAR(userdata, "url");
     const cstring_t username = GET_CHAR(userdata, "username");
     const cstring_t password = GET_CHAR(userdata, "password");
+    const cstring_t certificate = GET_CHAR(userdata, "certificate");
     const cstring_t data_to_send = GET_CHAR(userdata, "data");
     const cstring_t method = GET_CHAR(userdata, "method");
     const cstring_t encoding = GET_CHAR(userdata, "encoding");
@@ -376,6 +391,9 @@ static amxd_status_t bulkdata_profile_http_send_ftx_request(ftx_request_t* ftx_r
     when_failed_trace(ftx_request_set_url(ftx_request, url), exit, ERROR, "URL does not set.");
     if((NULL != username) && (username[0] != '\0') && (NULL != password) && (password[0] != '\0')) {
         when_failed_trace(ftx_request_set_credentials(ftx_request, ftx_authentication_any, username, password), exit, ERROR, "Credentials Error.");
+    }
+    if((NULL != certificate) && (certificate[0] != '\0')) {
+        when_failed_trace(ftx_request_set_ca_certificates(ftx_request, certificate, NULL), exit, ERROR, "Unable to set certificate");
     }
     when_failed_trace(ftx_request_set_data(ftx_request, (void*) userdata), exit, ERROR, "Could not set userdata.");
     when_failed_trace(ftx_request_set_data_stream(ftx_request, data_to_send), exit, ERROR, "Could not set stream data.");
@@ -426,10 +444,6 @@ static amxd_status_t bulkdata_profile_http_perform_request(amxd_object_t* profil
     status = amxd_status_ok;
 
 exit:
-#ifdef UNIT_TEST
-    //  todo: a tmp solution until checking why in function "__wrap_ftx_request_send" the ftx_userdata is NULL ?
-    amxc_var_delete(&ftx_userdata);
-#endif
     free(profile_instance_path);
     return status;
 

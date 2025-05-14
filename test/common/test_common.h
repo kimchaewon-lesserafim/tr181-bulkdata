@@ -89,5 +89,6 @@ void delete_parameter(const cstring_t parameter_path);
 void go_to_future_ms(uint32_t timeoutMS);
 void push_event_handler(const char* const sig_name, const amxc_var_t* const data, void* const priv);
 void debug_dump_bulkdata(void);
+void get_bulkdata_profile(const char* const path, const char* const sub_object, amxc_var_t* ret);
 
 #endif // __COMMON_H__
