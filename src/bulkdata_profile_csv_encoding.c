@@ -186,14 +186,23 @@ static void bulkdata_convert_to_ParameterPerRow_data(amxc_var_t* data, amxc_var_
         const char* key = amxc_var_key(entry);
         const char* value = GET_CHAR(entry, "value");
         const char* type = GET_CHAR(entry, "type");
-        SAH_TRACEZ_INFO(ME, "\t\t %s  | %s  | %s", key, value, type);
+        const char* name = GET_CHAR(entry, "paramName");
+        const char* name_in_csv_record = NULL;
+        SAH_TRACEZ_NOTICE(ME, "key '%s' | name '%s'| value '%s' | type '%s'", key, name, value, type);
+
+        // If 'BulkData.Profile.i.Parameter.j.Name' is empty ==> take the full path that is set in Reference
+        if((name == NULL) || (name[0] == '\0')) {
+            name_in_csv_record = key;
+        } else {
+            name_in_csv_record = name;
+        }
 
         amxc_string_setf(&value_str, "%s", value);
         bulkdata_escape_string(&value_str, decoded_escape);
 
         amxc_string_appendf(&record, "%s%s%s%s%s%s%s%s",
                             collection_time, fields_separator,
-                            key, fields_separator,
+                            name_in_csv_record, fields_separator,
                             amxc_string_get(&value_str, 0), fields_separator,
                             type, decoded_row_seperator);
     }
@@ -227,12 +236,18 @@ static void bulkdata_convert_to_ParameterPerColumn_data(amxc_var_t* data, amxc_v
     amxc_string_setf(&record, "%s", collection_time);
 
     amxc_var_for_each(entry, data) {
+        const char* key = amxc_var_key(entry);
         const char* value = GET_CHAR(entry, "value");
         const char* name = GET_CHAR(entry, "paramName");
         amxc_string_setf(&value_str, "%s", value);
         bulkdata_escape_string(&value_str, decoded_escape);
 
-        amxc_string_appendf(&header, "%s%s", fields_separator, name);
+        // If 'BulkData.Profile.i.Parameter.j.Name' is empty ==> take the full path that is set in Reference
+        if((name == NULL) || (name[0] == '\0')) {
+            amxc_string_appendf(&header, "%s%s", fields_separator, key);
+        } else {
+            amxc_string_appendf(&header, "%s%s", fields_separator, name);
+        }
         amxc_string_appendf(&record, "%s%s", fields_separator, amxc_string_get(&value_str, 0));
     }
 
