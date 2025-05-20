@@ -35,7 +35,7 @@ class EchoHandler(http.server.BaseHTTPRequestHandler):
 
         if failure_count < max_failures:
             failure_count += 1
-            self.send_response(1001)
+            self.send_response(503)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"error": "Temporary server error"}).encode("utf-8"))

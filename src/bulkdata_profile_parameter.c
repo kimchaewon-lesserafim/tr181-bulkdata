@@ -127,10 +127,9 @@ static void bulkdata_replace_with_name(const char* name, const char* reference, 
 static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_t* json) {
     const cstring_t name = NULL;
     const cstring_t reference = NULL;
-    char* cpy = NULL;
-    char* root_object = NULL;
-    amxb_bus_ctx_t* ctx = NULL;
     amxc_var_t ref_values;
+    amxd_path_t reference_obj_path;
+    int ret = -1;
 
     amxc_var_init(&ref_values);
 
@@ -140,24 +139,17 @@ static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_
     name = bulkdata_parameter_get_name(parameter);
     reference = bulkdata_parameter_get_reference(parameter);
     when_null_trace(reference, exit, ERROR, "Reference is NULL");
+    // get the reference object path
+    amxd_path_init(&reference_obj_path, reference);
 
     when_failed_trace(bulkdata_profile_acl_check_permission(parameter), exit, ERROR, "ACL check failed for %s", reference);
-
-    /* Get object path with the '.' */
-    cpy = strdup(reference);
-    when_null_trace(cpy, exit, ERROR, "Unable to duplicate reference %s", reference);
-
-    root_object = strtok(cpy, ".");
-    SAH_TRACEZ_INFO(ME, "root_object = %s", root_object);
-
-    /* Get bus ctx */
-    ctx = amxb_be_who_has(root_object);
-    when_null_trace(ctx, exit, ERROR, "Bus ctx is null");
 
     /* Get value */
     /* Set depth to 0 if reference is a parameter, -1 is it's an object */
     bool ref_is_object = (reference[strlen(reference) - 1] == '.');
-    amxb_get(ctx, reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    ret = amxb_get(amxb_be_who_has_ex(amxd_path_get(&reference_obj_path, AMXD_OBJECT_TERMINATE), true), reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    when_failed_trace(ret, exit, ERROR, "Unable to get value for %s", reference);
+
     amxc_var_for_each(ref_value, amxc_var_get_first(&ref_values)) {
         const char* key = amxc_var_key(ref_value);
         SAH_TRACEZ_INFO(ME, "key = %s", key);
@@ -185,17 +177,16 @@ static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_
 
 exit:
     /* Cleanup */
-    free(cpy);
+    amxd_path_clean(&reference_obj_path);
     amxc_var_clean(&ref_values);
 }
 
 static void bulkdata_retrieve_parameter_csv(amxd_object_t* parameter, amxc_var_t* csv) {
     const cstring_t name = NULL;
     const cstring_t reference = NULL;
-    char* cpy = NULL;
-    char* root_object = NULL;
-    amxb_bus_ctx_t* ctx = NULL;
     amxc_var_t ref_values;
+    amxd_path_t reference_obj_path;
+    int ret = -1;
 
     amxc_var_init(&ref_values);
 
@@ -204,23 +195,16 @@ static void bulkdata_retrieve_parameter_csv(amxd_object_t* parameter, amxc_var_t
     name = bulkdata_parameter_get_name(parameter);
     reference = bulkdata_parameter_get_reference(parameter);
     when_null(reference, exit);
+    // get the reference object path
+    amxd_path_init(&reference_obj_path, reference);
 
     when_failed_trace(bulkdata_profile_acl_check_permission(parameter), exit, ERROR, "ACL check failed for %s", reference);
 
-    /* Get object path with the '.' */
-    cpy = strdup(reference);
-    when_null_trace(cpy, exit, ERROR, "Unable to duplicate reference %s", reference);
-
-    root_object = strtok(cpy, ".");
-    SAH_TRACEZ_INFO(ME, "root_object = %s", root_object);
-
-    /* Get bus ctx */
-    ctx = amxb_be_who_has(root_object);
-    when_null_trace(ctx, exit, ERROR, "Bus ctx is null");
-    /* Get value */
     /* Set depth to 0 if reference is a parameter, -1 is it's an object */
     bool ref_is_object = (reference[strlen(reference) - 1] == '.');
-    amxb_get(ctx, reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    ret = amxb_get(amxb_be_who_has_ex(amxd_path_get(&reference_obj_path, AMXD_OBJECT_TERMINATE), true), reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    when_failed_trace(ret, exit, ERROR, "Unable to get value for %s", reference);
+
     amxc_var_for_each(ref_value, amxc_var_get_first(&ref_values)) {
         const char* key = amxc_var_key(ref_value);
         SAH_TRACEZ_INFO(ME, "key = %s", key);
@@ -257,7 +241,7 @@ static void bulkdata_retrieve_parameter_csv(amxd_object_t* parameter, amxc_var_t
 
 exit:
     /* Cleanup */
-    free(cpy);
+    amxd_path_clean(&reference_obj_path);
     amxc_var_clean(&ref_values);
 }
 

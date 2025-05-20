@@ -99,3 +99,16 @@ int __wrap_amxa_get(UNUSED amxb_bus_ctx_t* bus_ctx, const char* object, UNUSED c
     fflush(stdout);
     return 0;
 }
+
+int __wrap_amxc_ts_now(amxc_ts_t* tsp) {
+    printf("Mock amxc_ts_now called\n");
+    fflush(stdout);
+
+    if(tsp == NULL) {
+        return -1;
+    }
+    tsp->sec = 1747901699;
+    tsp->nsec = 331141585;
+    tsp->offset = 0;
+    return 0;
+}

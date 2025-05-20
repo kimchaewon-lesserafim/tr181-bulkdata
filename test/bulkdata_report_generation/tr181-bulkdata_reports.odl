@@ -1,0 +1,99 @@
+%populate {
+    object BulkData {
+        parameter Enable = true;
+        parameter ParameterWildCardSupported = true;
+        parameter EncodingTypes = "JSON,CSV";
+        parameter MaxNumberOfProfiles = 20;
+        parameter MinReportingInterval = 3;
+        parameter MaxNumberOfParameterReferences = 50;
+        parameter Protocols = "MQTT,USPEventNotif,HTTP";
+        /*********************************************/
+        object Profile {
+            instance add("csv_1") {
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "DeviceTimeEnable";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_2") {
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "DeviceTimeObject";
+                        parameter Reference = "Device.Time.";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_3") {
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "DeviceTimeEnable";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_4") {
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "DeviceTimeObject";
+                        parameter Reference = "Device.Time.";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_5") {
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "";
+                        parameter Reference = "Device.Time.Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_6") {
+                object 'CSVEncoding' {
+                    parameter 'EscapeCharacter' = "&quot";
+                    parameter 'FieldSeparator' = ",";
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                    parameter 'RowSeparator' = "&#13;&#10;";
+                    parameter 'RowTimestamp' = "Unix-Epoch";
+                }
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "";
+                        parameter Reference = "Device.Time.";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+    }
+}
