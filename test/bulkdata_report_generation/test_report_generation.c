@@ -105,208 +105,442 @@ int test_report_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_generate_csv_report_ParameterPerColumn(UNUSED void** state) {
+static void prepare_and_check_report(const char* profile_path, const char* report_type, const char* expected_report) {
     amxc_var_t* var = NULL;
     amxc_var_t* var_json_data = NULL;
     amxc_var_t* var_json_report = NULL;
-    amxd_object_t* profile = NULL;
     const cstring_t string = NULL;
+    amxd_object_t* profile = NULL;
 
     amxc_var_new(&var);
-    get_bulkdata_profile("BulkData.Profile.csv_1.", "CSVEncoding.", var);
-    assert_string_equal(GETP_CHAR(var, "0.0.ReportFormat"), "ParameterPerColumn");
 
-    profile = amxd_dm_findf(mock_get_dm(), "BulkData.Profile.csv_1.");
-    var_json_data = bulkdata_retrieve_parameters(profile, PROFILE_ENCODING_CSV);
-    assert_non_null(var_json_data);
-
-    var_json_report = bulkdata_csv_format_data(profile, var_json_data);
-    amxc_var_cast(var_json_report, AMXC_VAR_ID_CSV_STRING);
-    string = amxc_var_constcast(cstring_t, var_json_report);
-    printf("CSV report '%s'\n", string);
-    fflush(stdout);
-
-    assert_string_equal(string, "ReportTimestamp,DeviceTimeEnable\r\n" \
-                        "1747901699331,true\r\n");
-
-    amxc_var_delete(&var_json_data);
-    amxc_var_delete(&var_json_report);
-
-    amxc_var_delete(&var);
-}
-
-void test_generate_csv_report_ParameterPerColumn_object(UNUSED void** state) {
-    amxc_var_t* var = NULL;
-    amxc_var_t* var_json_data = NULL;
-    amxc_var_t* var_json_report = NULL;
-    amxd_object_t* profile = NULL;
-    const cstring_t string = NULL;
-
-    amxc_var_new(&var);
-    get_bulkdata_profile("BulkData.Profile.csv_2.", "CSVEncoding.", var);
-    assert_string_equal(GETP_CHAR(var, "0.0.ReportFormat"), "ParameterPerColumn");
-
-    get_bulkdata_profile("Device.Time.", NULL, var);
-    printf("will dump Device.Time. \n");
-    fflush(stdout);
-    amxc_var_dump(var, 0);
-
-    profile = amxd_dm_findf(mock_get_dm(), "BulkData.Profile.csv_2.");
+    profile = amxd_dm_findf(mock_get_dm(), profile_path);
+    assert_non_null(profile);
     var_json_data = bulkdata_retrieve_parameters(profile, PROFILE_ENCODING_CSV);
     assert_non_null(var_json_data);
 
     var_json_report = bulkdata_csv_format_data(profile, var_json_data);
     assert_non_null(var_json_report);
     amxc_var_cast(var_json_report, AMXC_VAR_ID_CSV_STRING);
+
     string = amxc_var_constcast(cstring_t, var_json_report);
     assert_non_null(string);
-    printf("CSV report '%s'\n", string);
+    get_bulkdata_profile(profile_path, "Parameter.1.", var);
+    printf("CSV report (%s) for Parameter [Name: '%s'] [Reference '%s'] \n%s\n", report_type, GETP_CHAR(var, "0.0.Name"), GETP_CHAR(var, "0.0.Reference"), string);
     fflush(stdout);
 
-    assert_string_equal(string, "ReportTimestamp,DeviceTimeObject,DeviceTimeObject\r\n" \
-                        "1747901699331,Unsynchronized,true\r\n");
+    assert_string_equal(string, expected_report);
 
     amxc_var_delete(&var_json_data);
+    var_json_data = NULL;
     amxc_var_delete(&var_json_report);
+    var_json_report = NULL;
+
+    amxc_var_delete(&var);
+}
+
+void test_generate_csv_report_ParameterPerColumn(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    const char* report_type = NULL;
+
+    amxc_var_new(&var);
+    get_bulkdata_profile("BulkData.Profile.csv_1.", "CSVEncoding.", var);
+    report_type = GETP_CHAR(var, "0.0.ReportFormat");
+    assert_string_equal(report_type, "ParameterPerColumn");
+
+    prepare_and_check_report("BulkData.Profile.csv_1.", report_type, "ReportTimestamp,DeviceTimeEnable\r\n" \
+                             "1747901699331,true\r\n");
+
+    delete_profile("BulkData.Profile.csv_1.");
+    amxc_var_delete(&var);
+}
+
+void test_generate_csv_report_ParameterPerColumn_object(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    const char* report_type = NULL;
+    amxc_var_new(&var);
+
+    get_bulkdata_profile("BulkData.Profile.csv_2.", "CSVEncoding.", var);
+    report_type = GETP_CHAR(var, "0.0.ReportFormat");
+    assert_string_equal(report_type, "ParameterPerColumn");
+
+    prepare_and_check_report("BulkData.Profile.csv_2.", report_type, "ReportTimestamp,DeviceTimeObject.Enable,DeviceTimeObject.Status\r\n" \
+                             "1747901699331,true,Unsynchronized\r\n");
+
+    delete_profile("BulkData.Profile.csv_2.");
 
     amxc_var_delete(&var);
 }
 
 void test_generate_csv_report_ParameterPerRow(UNUSED void** state) {
     amxc_var_t* var = NULL;
-    amxc_var_t* var_json_data = NULL;
-    amxc_var_t* var_json_report = NULL;
-    amxd_object_t* profile = NULL;
-    const cstring_t string = NULL;
+    const char* report_type = NULL;
 
     amxc_var_new(&var);
     get_bulkdata_profile("BulkData.Profile.csv_3.", "CSVEncoding.", var);
-    amxc_var_dump(var, 0);
-    assert_string_equal(GETP_CHAR(var, "0.0.ReportFormat"), "ParameterPerRow");
+    report_type = GETP_CHAR(var, "0.0.ReportFormat");
+    assert_string_equal(report_type, "ParameterPerRow");
 
-    profile = amxd_dm_findf(mock_get_dm(), "BulkData.Profile.csv_3.");
-    assert_non_null(profile);
-    var_json_data = bulkdata_retrieve_parameters(profile, PROFILE_ENCODING_CSV);
-    assert_non_null(var_json_data);
+    prepare_and_check_report("BulkData.Profile.csv_3.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,DeviceTimeEnable,true,boolean\r\n");
 
-    var_json_report = bulkdata_csv_format_data(profile, var_json_data);
-    assert_non_null(var_json_report);
-
-    amxc_var_cast(var_json_report, AMXC_VAR_ID_CSV_STRING);
-    string = amxc_var_constcast(cstring_t, var_json_report);
-    assert_non_null(string);
-    printf("CSV report '%s'\n", string);
-    fflush(stdout);
-
-    assert_string_equal(string, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
-                        "1747901699331,DeviceTimeEnable,true,boolean\r\n");
-
-    amxc_var_delete(&var_json_data);
-    amxc_var_delete(&var_json_report);
+    delete_profile("BulkData.Profile.csv_3.");
 
     amxc_var_delete(&var);
 }
 
 void test_generate_csv_report_ParameterPerRow_object(UNUSED void** state) {
     amxc_var_t* var = NULL;
-    amxc_var_t* var_json_data = NULL;
-    amxc_var_t* var_json_report = NULL;
-    amxd_object_t* profile = NULL;
-    const cstring_t string = NULL;
+    const char* report_type = NULL;
 
     amxc_var_new(&var);
     get_bulkdata_profile("BulkData.Profile.csv_4.", "CSVEncoding.", var);
-    assert_string_equal(GETP_CHAR(var, "0.0.ReportFormat"), "ParameterPerRow");
+    report_type = GETP_CHAR(var, "0.0.ReportFormat");
+    assert_string_equal(report_type, "ParameterPerRow");
 
-    profile = amxd_dm_findf(mock_get_dm(), "BulkData.Profile.csv_4.");
-    assert_non_null(profile);
-    var_json_data = bulkdata_retrieve_parameters(profile, PROFILE_ENCODING_CSV);
-    assert_non_null(var_json_data);
+    prepare_and_check_report("BulkData.Profile.csv_4.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,DeviceTimeObject.Enable,true,boolean\r\n" \
+                             "1747901699331,DeviceTimeObject.Status,Unsynchronized,string\r\n");
 
-    var_json_report = bulkdata_csv_format_data(profile, var_json_data);
-    assert_non_null(var_json_report);
-    amxc_var_cast(var_json_report, AMXC_VAR_ID_CSV_STRING);
-
-    string = amxc_var_constcast(cstring_t, var_json_report);
-    assert_non_null(string);
-    printf("CSV report '%s'\n", string);
-    fflush(stdout);
-
-    assert_string_equal(string, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
-                        "1747901699331,DeviceTimeObject,Unsynchronized,string\r\n" \
-                        "1747901699331,DeviceTimeObject,true,boolean\r\n");
-
-    amxc_var_delete(&var_json_data);
-    amxc_var_delete(&var_json_report);
-
+    delete_profile("BulkData.Profile.csv_4.");
     amxc_var_delete(&var);
 }
 
 
 void test_generate_csv_report_ParameterPerColumn_empty_param_name(UNUSED void** state) {
     amxc_var_t* var = NULL;
-    amxc_var_t* var_json_data = NULL;
-    amxc_var_t* var_json_report = NULL;
-    amxd_object_t* profile = NULL;
-    const cstring_t string = NULL;
+    const char* report_type = NULL;
 
     amxc_var_new(&var);
     get_bulkdata_profile("BulkData.Profile.csv_5.", "CSVEncoding.", var);
-    assert_string_equal(GETP_CHAR(var, "0.0.ReportFormat"), "ParameterPerColumn");
+    report_type = GETP_CHAR(var, "0.0.ReportFormat");
+    assert_string_equal(report_type, "ParameterPerColumn");
 
-    profile = amxd_dm_findf(mock_get_dm(), "BulkData.Profile.csv_5.");
-    assert_non_null(profile);
-    var_json_data = bulkdata_retrieve_parameters(profile, PROFILE_ENCODING_CSV);
-    assert_non_null(var_json_data);
+    prepare_and_check_report("BulkData.Profile.csv_5.", report_type, "ReportTimestamp,Device.Time.Enable\r\n" \
+                             "1747901699331,true\r\n");
 
-    var_json_report = bulkdata_csv_format_data(profile, var_json_data);
-    assert_non_null(var_json_report);
-    amxc_var_cast(var_json_report, AMXC_VAR_ID_CSV_STRING);
-
-    string = amxc_var_constcast(cstring_t, var_json_report);
-    assert_non_null(string);
-    printf("CSV report '%s'\n", string);
-    fflush(stdout);
-
-    assert_string_equal(string, "ReportTimestamp,Device.Time.Enable\r\n" \
-                        "1747901699331,true\r\n");
-
-    amxc_var_delete(&var_json_data);
-    amxc_var_delete(&var_json_report);
+    delete_profile("BulkData.Profile.csv_5.");
 
     amxc_var_delete(&var);
 }
 
 void test_generate_csv_report_ParameterPerRow_empty_param_name(UNUSED void** state) {
     amxc_var_t* var = NULL;
-    amxc_var_t* var_json_data = NULL;
-    amxc_var_t* var_json_report = NULL;
-    amxd_object_t* profile = NULL;
-    const cstring_t string = NULL;
-
+    const char* report_type = NULL;
     amxc_var_new(&var);
+
     get_bulkdata_profile("BulkData.Profile.csv_6.", "CSVEncoding.", var);
-    assert_string_equal(GETP_CHAR(var, "0.0.ReportFormat"), "ParameterPerRow");
+    report_type = GETP_CHAR(var, "0.0.ReportFormat");
+    assert_string_equal(report_type, "ParameterPerRow");
 
-    profile = amxd_dm_findf(mock_get_dm(), "BulkData.Profile.csv_6.");
-    assert_non_null(profile);
-    var_json_data = bulkdata_retrieve_parameters(profile, PROFILE_ENCODING_CSV);
-    assert_non_null(var_json_data);
-
-    var_json_report = bulkdata_csv_format_data(profile, var_json_data);
-    assert_non_null(var_json_report);
-    amxc_var_cast(var_json_report, AMXC_VAR_ID_CSV_STRING);
-
-    string = amxc_var_constcast(cstring_t, var_json_report);
-    assert_non_null(string);
-    printf("CSV report '%s'\n", string);
-    fflush(stdout);
-
-    assert_string_equal(string, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
-                        "1747901699331,Device.Time.Enable,true,boolean\r\n" \
-                        "1747901699331,Device.Time.Status,Unsynchronized,string\r\n");
-    amxc_var_delete(&var_json_data);
-    amxc_var_delete(&var_json_report);
+    prepare_and_check_report("BulkData.Profile.csv_6.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.Time.Enable,true,boolean\r\n" \
+                             "1747901699331,Device.Time.Status,Unsynchronized,string\r\n");
+    delete_profile("BulkData.Profile.csv_6.");
 
     amxc_var_delete(&var);
+}
+
+void test_generate_csv_report_wildcard_ParameterPerColumn(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    char* report_type = NULL;
+    amxc_var_t* values = NULL;
+
+    amxc_var_new(&var);
+    amxc_var_new(&values);
+    get_bulkdata_profile("BulkData.Profile.csv_7.", "CSVEncoding.", var);
+    report_type = strdup(GETP_CHAR(var, "0.0.ReportFormat"));
+    assert_string_equal(report_type, "ParameterPerColumn");
+
+    // TC-1 : report for wildcard reference with parameter name filled
+    prepare_and_check_report("BulkData.Profile.csv_7.", report_type, "ReportTimestamp,MTP_Enable.1.2,MTP_Enable.1.1\r\n" \
+                             "1747901699331,true,true\r\n");
+
+    // TC-2 : report for wildcard reference with parameter name empty
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_7.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_7.", report_type, "ReportTimestamp,Device.LocalAgent.Controller.1.MTP.2.Enable,Device.LocalAgent.Controller.1.MTP.1.Enable\r\n" \
+                             "1747901699331,true,true\r\n");
+
+    // TC-3 : report for wildcard reference with parameter name filled
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "Agent_Controller_MTPs");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.1.MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_7.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_7.", report_type, "ReportTimestamp,Agent_Controller_MTPs.1.AgentMTPReference,Agent_Controller_MTPs.1.Topic\r\n" \
+                             "1747901699331,Device.LocalAgent.MTP.1,controller_test\r\n");
+
+    // TC-4 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.1.MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_7.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_7.", report_type, "ReportTimestamp,Device.LocalAgent.Controller.1.MTP.1.MQTT.AgentMTPReference,Device.LocalAgent.Controller.1.MTP.1.MQTT.Topic\r\n" \
+                             "1747901699331,Device.LocalAgent.MTP.1,controller_test\r\n");
+
+    // delete the profile
+    delete_profile("BulkData.Profile.csv_7.");
+
+    amxc_var_delete(&var);
+    amxc_var_delete(&values);
+    free(report_type);
+}
+
+void test_generate_csv_report_wildcard_ParameterPerColumn_2(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    char* report_type = NULL;
+    amxc_var_t* values = NULL;
+
+    amxc_var_new(&var);
+    amxc_var_new(&values);
+    get_bulkdata_profile("BulkData.Profile.csv_8.", "CSVEncoding.", var);
+    report_type = strdup(GETP_CHAR(var, "0.0.ReportFormat"));
+    assert_string_equal(report_type, "ParameterPerColumn");
+
+    // TC-1 : report for wildcard reference with parameter name filled + referece to single parameter
+    prepare_and_check_report("BulkData.Profile.csv_8.",
+                             report_type,
+                             "ReportTimestamp,MTP_MQTT_Enable.1.1\r\n" \
+                             "1747901699331,true\r\n");
+
+    // TC-2 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_8.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_8.", report_type, "ReportTimestamp,Device.LocalAgent.Controller.1.MTP.1.Enable\r\n" \
+                             "1747901699331,true\r\n");
+
+    // TC-3 : report for wildcard reference with parameter name filled + reference to object
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "MTP_MQTTs");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_8.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_8.", report_type, "ReportTimestamp,MTP_MQTTs.1.1.AgentMTPReference,MTP_MQTTs.1.1.Topic\r\n" \
+                             "1747901699331,Device.LocalAgent.MTP.1,controller_test\r\n");
+
+    // TC-4 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_8.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_8.", report_type, "ReportTimestamp,Device.LocalAgent.Controller.1.MTP.1.MQTT.AgentMTPReference,Device.LocalAgent.Controller.1.MTP.1.MQTT.Topic\r\n" \
+                             "1747901699331,Device.LocalAgent.MTP.1,controller_test\r\n");
+
+    delete_profile("BulkData.Profile.csv_8.");
+
+    amxc_var_delete(&var);
+    amxc_var_delete(&values);
+    free(report_type);
+}
+
+void test_generate_csv_report_wildcard_ParameterPerColumn_3(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    char* report_type = NULL;
+    amxc_var_t* values = NULL;
+
+    amxc_var_new(&var);
+    amxc_var_new(&values);
+    get_bulkdata_profile("BulkData.Profile.csv_9.", "CSVEncoding.", var);
+    report_type = strdup(GETP_CHAR(var, "0.0.ReportFormat"));
+    assert_string_equal(report_type, "ParameterPerColumn");
+
+    // TC-1 : report for wildcard reference with parameter name filled + referece to single parameter
+    prepare_and_check_report("BulkData.Profile.csv_9.", report_type, "ReportTimestamp,MTP_Enabled_Alias.1,MTP_Enabled_Alias.2\r\n" \
+                             "1747901699331,mtp-test,mtp-usd\r\n");
+
+    // TC-2 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_9.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_9.", report_type, "ReportTimestamp,Device.LocalAgent.Controller.1.MTP.1.Alias,Device.LocalAgent.Controller.1.MTP.2.Alias\r\n" \
+                             "1747901699331,mtp-test,mtp-usd\r\n");
+
+    // TC-3 : report for wildcard reference with parameter name filled + reference to object
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "MTP_MQTTs");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.1.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_9.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_9.", report_type, "ReportTimestamp,MTP_MQTTs.1.AgentMTPReference,MTP_MQTTs.1.Topic\r\n" \
+                             "1747901699331,Device.LocalAgent.MTP.1,controller_test\r\n");
+
+    // TC-4 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.1.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_9.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_9.", report_type, "ReportTimestamp,Device.LocalAgent.Controller.1.MTP.1.MQTT.AgentMTPReference,Device.LocalAgent.Controller.1.MTP.1.MQTT.Topic\r\n" \
+                             "1747901699331,Device.LocalAgent.MTP.1,controller_test\r\n");
+
+    delete_profile("BulkData.Profile.csv_9.");
+
+    amxc_var_delete(&var);
+    amxc_var_delete(&values);
+    free(report_type);
+}
+
+void test_generate_csv_report_wildcard_ParameterPerRow(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    char* report_type = NULL;
+    amxc_var_t* values = NULL;
+
+    amxc_var_new(&var);
+    amxc_var_new(&values);
+    get_bulkdata_profile("BulkData.Profile.csv_10.", "CSVEncoding.", var);
+    report_type = strdup(GETP_CHAR(var, "0.0.ReportFormat"));
+    assert_string_equal(report_type, "ParameterPerRow");
+
+    // TC-1 : report for wildcard reference with parameter name filled
+    prepare_and_check_report("BulkData.Profile.csv_10.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,MTP_Enable.1.2,true,boolean\r\n" \
+                             "1747901699331,MTP_Enable.1.1,true,boolean\r\n");
+
+
+    // TC-2 : report for wildcard reference with parameter name empty
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_10.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_10.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.2.Enable,true,boolean\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.Enable,true,boolean\r\n");
+
+    // TC-3 : report for wildcard reference with parameter name filled
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "Agent_Controller_MTPs");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.1.MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_10.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_10.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Agent_Controller_MTPs.1.AgentMTPReference,Device.LocalAgent.MTP.1,string\r\n" \
+                             "1747901699331,Agent_Controller_MTPs.1.Topic,controller_test,string\r\n");
+
+    // TC-4 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.1.MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_10.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_10.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.MQTT.AgentMTPReference,Device.LocalAgent.MTP.1,string\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.MQTT.Topic,controller_test,string\r\n");
+
+    // delete the profile
+    delete_profile("BulkData.Profile.csv_10.");
+
+    amxc_var_delete(&var);
+    amxc_var_delete(&values);
+    free(report_type);
+}
+
+void test_generate_csv_report_wildcard_ParameterPerRow_2(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    char* report_type = NULL;
+    amxc_var_t* values = NULL;
+
+    amxc_var_new(&var);
+    amxc_var_new(&values);
+    get_bulkdata_profile("BulkData.Profile.csv_11.", "CSVEncoding.", var);
+    report_type = strdup(GETP_CHAR(var, "0.0.ReportFormat"));
+    assert_string_equal(report_type, "ParameterPerRow");
+
+    // TC-1 : report for wildcard reference with parameter name filled + referece to single parameter
+    prepare_and_check_report("BulkData.Profile.csv_11.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,MTP_MQTT_Enable.1.1,true,boolean\r\n");
+
+    // TC-2 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_11.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_11.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.Enable,true,boolean\r\n");
+
+    // TC-3 : report for wildcard reference with parameter name filled + reference to object
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "MTP_MQTTs");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_11.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_11.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,MTP_MQTTs.1.1.AgentMTPReference,Device.LocalAgent.MTP.1,string\r\n" \
+                             "1747901699331,MTP_MQTTs.1.1.Topic,controller_test,string\r\n");
+
+    // TC-4 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.*.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_11.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_11.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.MQTT.AgentMTPReference,Device.LocalAgent.MTP.1,string\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.MQTT.Topic,controller_test,string\r\n");
+
+    delete_profile("BulkData.Profile.csv_11.");
+
+    amxc_var_delete(&var);
+    amxc_var_delete(&values);
+    free(report_type);
+}
+
+void test_generate_csv_report_wildcard_ParameterPerRow_3(UNUSED void** state) {
+    amxc_var_t* var = NULL;
+    char* report_type = NULL;
+    amxc_var_t* values = NULL;
+
+    amxc_var_new(&var);
+    amxc_var_new(&values);
+    get_bulkdata_profile("BulkData.Profile.csv_12.", "CSVEncoding.", var);
+    report_type = strdup(GETP_CHAR(var, "0.0.ReportFormat"));
+    assert_string_equal(report_type, "ParameterPerRow");
+
+    // TC-1 : report for wildcard reference with parameter name filled + referece to single parameter
+    prepare_and_check_report("BulkData.Profile.csv_12.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,MTP_Enabled_Alias.1,mtp-test,string\r\n" \
+                             "1747901699331,MTP_Enabled_Alias.2,mtp-usd,string\r\n");
+
+
+    // TC-2 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_12.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_12.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.Alias,mtp-test,string\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.2.Alias,mtp-usd,string\r\n");
+
+    // TC-3 : report for wildcard reference with parameter name filled + reference to object
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "MTP_MQTTs");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.1.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_12.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_12.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,MTP_MQTTs.1.AgentMTPReference,Device.LocalAgent.MTP.1,string\r\n" \
+                             "1747901699331,MTP_MQTTs.1.Topic,controller_test,string\r\n");
+
+    // TC-4 : report for wildcard reference with parameter name empty + referece to single parameter
+    amxc_var_set_type(values, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, values, "Name", "");
+    amxc_var_add_key(cstring_t, values, "Reference", "Device.LocalAgent.Controller.1.MTP.[Protocol == 'MQTT'].MQTT.");
+    assert_int_equal(amxb_set(test_get_bus_ctx(), "BulkData.Profile.csv_12.Parameter.1.", values, var, 3), 0);
+
+    prepare_and_check_report("BulkData.Profile.csv_12.", report_type, "ReportTimestamp,ParameterName,ParameterValue,ParameterType\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.MQTT.AgentMTPReference,Device.LocalAgent.MTP.1,string\r\n" \
+                             "1747901699331,Device.LocalAgent.Controller.1.MTP.1.MQTT.Topic,controller_test,string\r\n");
+
+    delete_profile("BulkData.Profile.csv_12.");
+
+    amxc_var_delete(&var);
+    amxc_var_delete(&values);
+    free(report_type);
 }

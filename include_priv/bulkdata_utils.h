@@ -74,4 +74,6 @@ int bulkdata_utils_device_prefix_strip(amxc_string_t* path_string);
 
 int bulkdata_utils_gzip_compress(const char* input_str, size_t input_size, const char* output_filename);
 
+int bulkdata_utils_is_dot(int c);
+
 #endif // __BULKDATA_UTILS_H__

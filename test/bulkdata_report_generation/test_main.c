@@ -66,11 +66,16 @@ int main(void) {
         cmocka_unit_test(test_generate_csv_report_ParameterPerColumn_object),
         cmocka_unit_test(test_generate_csv_report_ParameterPerRow),
         cmocka_unit_test(test_generate_csv_report_ParameterPerRow_object),
-        /************ Corner Cases ******************/
+        // /************ Corner Cases ******************/
         cmocka_unit_test(test_generate_csv_report_ParameterPerColumn_empty_param_name),
         cmocka_unit_test(test_generate_csv_report_ParameterPerRow_empty_param_name),
         /************ Wildcards ******************/
-        // todo
+        cmocka_unit_test(test_generate_csv_report_wildcard_ParameterPerColumn),
+        cmocka_unit_test(test_generate_csv_report_wildcard_ParameterPerColumn_2),
+        cmocka_unit_test(test_generate_csv_report_wildcard_ParameterPerColumn_3),
+        cmocka_unit_test(test_generate_csv_report_wildcard_ParameterPerRow),
+        cmocka_unit_test(test_generate_csv_report_wildcard_ParameterPerRow_2),
+        cmocka_unit_test(test_generate_csv_report_wildcard_ParameterPerRow_3),
     };
     return cmocka_run_group_tests(tests, test_report_setup, test_report_teardown);
 }

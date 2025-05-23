@@ -101,7 +101,6 @@ int __wrap_amxa_get(UNUSED amxb_bus_ctx_t* bus_ctx, const char* object, UNUSED c
 }
 
 int __wrap_amxc_ts_now(amxc_ts_t* tsp) {
-    printf("Mock amxc_ts_now called\n");
     fflush(stdout);
 
     if(tsp == NULL) {

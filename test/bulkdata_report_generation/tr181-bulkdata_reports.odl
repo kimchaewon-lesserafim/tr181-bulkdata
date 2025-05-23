@@ -33,11 +33,7 @@
         object Profile {
             instance add("csv_3") {
                 object 'CSVEncoding' {
-                    parameter 'EscapeCharacter' = "&quot";
-                    parameter 'FieldSeparator' = ",";
                     parameter 'ReportFormat' = "ParameterPerRow";
-                    parameter 'RowSeparator' = "&#13;&#10;";
-                    parameter 'RowTimestamp' = "Unix-Epoch";
                 }
                 object Parameter {
                     instance add(0,"") {
@@ -51,11 +47,7 @@
         object Profile {
             instance add("csv_4") {
                 object 'CSVEncoding' {
-                    parameter 'EscapeCharacter' = "&quot";
-                    parameter 'FieldSeparator' = ",";
                     parameter 'ReportFormat' = "ParameterPerRow";
-                    parameter 'RowSeparator' = "&#13;&#10;";
-                    parameter 'RowTimestamp' = "Unix-Epoch";
                 }
                 object Parameter {
                     instance add(0,"") {
@@ -80,16 +72,87 @@
         object Profile {
             instance add("csv_6") {
                 object 'CSVEncoding' {
-                    parameter 'EscapeCharacter' = "&quot";
-                    parameter 'FieldSeparator' = ",";
                     parameter 'ReportFormat' = "ParameterPerRow";
-                    parameter 'RowSeparator' = "&#13;&#10;";
-                    parameter 'RowTimestamp' = "Unix-Epoch";
                 }
                 object Parameter {
                     instance add(0,"") {
                         parameter Name = "";
                         parameter Reference = "Device.Time.";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_7") {
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "MTP_Enable";
+                        parameter Reference = "Device.LocalAgent.Controller.*.MTP.*.Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_8") {
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "MTP_MQTT_Enable";
+                        parameter Reference = "Device.LocalAgent.Controller.*.MTP.[Protocol == 'MQTT'].Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_9") {
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "MTP_Enabled_Alias";
+                        parameter Reference = "Device.LocalAgent.Controller.1.MTP.[Enable == true].Alias";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_10") {
+                object 'CSVEncoding' {
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                }
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "MTP_Enable";
+                        parameter Reference = "Device.LocalAgent.Controller.*.MTP.*.Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_11") {
+                object 'CSVEncoding' {
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                }
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "MTP_MQTT_Enable";
+                        parameter Reference = "Device.LocalAgent.Controller.*.MTP.[Protocol == 'MQTT'].Enable";
+                    }
+               }
+            }
+        }
+        /*********************************************/
+        object Profile {
+            instance add("csv_12") {
+                object 'CSVEncoding' {
+                    parameter 'ReportFormat' = "ParameterPerRow";
+                }
+                object Parameter {
+                    instance add(0,"") {
+                        parameter Name = "MTP_Enabled_Alias";
+                        parameter Reference = "Device.LocalAgent.Controller.1.MTP.[Enable == true].Alias";
                     }
                }
             }

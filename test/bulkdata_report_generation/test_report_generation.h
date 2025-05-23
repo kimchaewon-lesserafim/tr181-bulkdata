@@ -65,5 +65,11 @@ void test_generate_csv_report_ParameterPerRow(void** state);
 void test_generate_csv_report_ParameterPerRow_object(void** state);
 void test_generate_csv_report_ParameterPerColumn_empty_param_name(void** state);
 void test_generate_csv_report_ParameterPerRow_empty_param_name(void** state);
+void test_generate_csv_report_wildcard_ParameterPerColumn(void** state);
+void test_generate_csv_report_wildcard_ParameterPerColumn_2(void** state);
+void test_generate_csv_report_wildcard_ParameterPerColumn_3(void** state);
+void test_generate_csv_report_wildcard_ParameterPerRow(void** state);
+void test_generate_csv_report_wildcard_ParameterPerRow_2(void** state);
+void test_generate_csv_report_wildcard_ParameterPerRow_3(void** state);
 
 #endif // _TEST_REPORT_GENERATION_H_
