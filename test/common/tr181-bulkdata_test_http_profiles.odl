@@ -11,6 +11,7 @@
         object Profile {
             instance add (0, "HTTP_POST_JSON_ObjectHierarchy") {
                 parameter 'Name' = "HTTP_POST_JSON_ObjectHierarchy";
+                parameter 'Controller' = "Device.LocalAgent.Controller.1";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "JSON";
                 parameter 'Protocol' = "HTTP";
@@ -51,6 +52,7 @@
             instance add (0, "HTTP_PUT") {
                 parameter 'Name' = "HTTP_PUT";
                 parameter 'Enable' = false;
+                parameter 'Controller' = "Device.LocalAgent.Controller.1";
                 parameter 'EncodingType' = "JSON";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
@@ -93,6 +95,7 @@
                 parameter 'Name' = "HTTP_POST_Cert_JSON_ObjectHierarchy";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "JSON";
+                parameter 'Controller' = "Device.LocalAgent.Controller.1";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
@@ -121,6 +124,7 @@
                 parameter 'Name' = "HTTP_PUT_Cert_JSON_ObjectHierarchy";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "JSON";
+                parameter 'Controller' = "Device.LocalAgent.Controller.1";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
@@ -151,6 +155,7 @@
                 parameter 'Name' = "HTTP_POST_CSV_ParameterPerRow";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "CSV";
+                parameter 'Controller' = "Device.LocalAgent.Controller.1";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
@@ -188,6 +193,7 @@
                 parameter 'Name' = "HTTP_POST_CSV_ParameterPerColumn";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "CSV";
+                parameter 'Controller' = "Device.LocalAgent.Controller.1";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 10;
@@ -223,6 +229,7 @@
                 parameter 'Name' = "HTTP_CSV_Retry";
                 parameter 'Enable' = false;
                 parameter 'EncodingType' = "CSV";
+                parameter 'Controller' = "";
                 parameter 'Protocol' = "HTTP";
                 parameter 'TimeReference' = "0001-01-01T00:00:00Z";
                 parameter 'ReportingInterval' = 60;

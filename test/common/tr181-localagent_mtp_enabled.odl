@@ -1,0 +1,45 @@
+%populate {
+    object Device {
+        object LocalAgent {
+            parameter EndpointID = "proto::agent-test";
+            object MTP {
+                instance add (0, "mtp-test") {
+                    parameter Enable = true;
+                    parameter Protocol = MQTT;
+                }
+                instance add (0, "mtp-test-2") {
+                    parameter Enable = true;
+                    parameter Protocol = MQTT;
+                }
+            }
+            object Controller {
+                instance add (0, "controller-test", EndpointID = "controller") {
+                    parameter Enable = true;
+                    parameter AssignedRole = "Device.LocalAgent.ControllerTrust.Role.1";
+                    parameter PeriodicNotifInterval = 7;
+                    parameter USPNotifRetryMinimumWaitInterval = 5;
+                    parameter USPNotifRetryIntervalMultiplier = 2000;
+                    object MTP {
+                        instance add (0, "mtp-test", Protocol = "MQTT") {
+                            parameter Enable = true;
+                            object MQTT {
+                                parameter AgentMTPReference = "Device.LocalAgent.MTP.1";
+                                parameter Topic = "controller_test";
+                            }
+                        }
+                        instance add (0, "mtp-usd", Protocol = "USD") {
+                            parameter Enable = true;
+                        }
+                    }
+                }
+            }
+            object ControllerTrust {
+                object Role {
+                    instance add (1, "root", Name = "root") {
+                        parameter Enable = true;
+                    }
+                }
+            }
+        }
+    }
+}

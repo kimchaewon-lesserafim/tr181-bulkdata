@@ -52,8 +52,13 @@
 **
 ****************************************************************************/
 
+#include <debug/sahtrace_macros.h>
+
 #include "bulkdata.h"
+#include "bulkdata_profile.h"
 #include "bulkdata_profile_parameter.h"
+#include "bulkdata_profile_acl.h"
+#include "bulkdata_utils.h"
 
 #define ME "parameter"
 
@@ -71,8 +76,22 @@ const cstring_t bulkdata_parameter_get_name(amxd_object_t* parameter) {
     return amxc_var_constcast(cstring_t, amxd_object_get_param_value(parameter, "Name"));
 }
 
-const cstring_t bulkdata_parameter_get_refrence(amxd_object_t* parameter) {
+const cstring_t bulkdata_parameter_get_reference(amxd_object_t* parameter) {
     return amxc_var_constcast(cstring_t, amxd_object_get_param_value(parameter, "Reference"));
+}
+
+static bool bulkdata_parameter_refrence_is_wildcard(const char* reference) {
+    bool ret = false;
+    amxd_path_t ref_path;
+
+    when_null_trace(reference, exit, ERROR, "Reference is NULL");
+    amxd_path_init(&ref_path, reference);
+
+    ret = (amxd_path_get_type(&ref_path) == amxd_path_search);
+
+exit:
+    amxd_path_clean(&ref_path);
+    return ret;
 }
 
 static void bulkdata_replace_with_name(const char* name, const char* reference, amxc_string_t* key) {
@@ -121,32 +140,31 @@ static void bulkdata_replace_with_name(const char* name, const char* reference, 
 }
 
 static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_t* json) {
+    const cstring_t name = NULL;
+    const cstring_t reference = NULL;
+    amxc_var_t ref_values;
+    amxd_path_t reference_obj_path;
+    int ret = -1;
+
+    amxc_var_init(&ref_values);
+
+    when_null_trace(parameter, exit, ERROR, "Parameter is NULL");
     SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
-    const cstring_t name = bulkdata_parameter_get_name(parameter);
-    const cstring_t reference = bulkdata_parameter_get_refrence(parameter);
 
-    if(!reference) {
-        return;
-    }
+    name = bulkdata_parameter_get_name(parameter);
+    reference = bulkdata_parameter_get_reference(parameter);
+    when_null_trace(reference, exit, ERROR, "Reference is NULL");
+    // get the reference object path
+    amxd_path_init(&reference_obj_path, reference);
 
-    /* Get object path with the '.' */
-    char* cpy = strdup(reference);
-    if(!cpy) {
-        return;
-    }
-    char* root_object = strtok(cpy, ".");
-    SAH_TRACEZ_INFO(ME, "root_object = %s", root_object);
-
-    /* Get bus ctx */
-    amxb_bus_ctx_t* ctx = amxb_be_who_has(root_object);
-    SAH_TRACEZ_INFO(ME, "Bus ctx is %s", ctx ? "not null" : "null");
+    when_failed_trace(bulkdata_profile_acl_check_permission(parameter), exit, ERROR, "ACL check failed for %s", reference);
 
     /* Get value */
-    amxc_var_t ref_values;
-    amxc_var_init(&ref_values);
     /* Set depth to 0 if reference is a parameter, -1 is it's an object */
     bool ref_is_object = (reference[strlen(reference) - 1] == '.');
-    amxb_get(ctx, reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    ret = amxb_get(amxb_be_who_has_ex(amxd_path_get(&reference_obj_path, AMXD_OBJECT_TERMINATE), true), reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    when_failed_trace(ret, exit, ERROR, "Unable to get value for %s", reference);
+
     amxc_var_for_each(ref_value, amxc_var_get_first(&ref_values)) {
         const char* key = amxc_var_key(ref_value);
         SAH_TRACEZ_INFO(ME, "key = %s", key);
@@ -172,74 +190,173 @@ static void bulkdata_retrieve_parameter_json(amxd_object_t* parameter, amxc_var_
         }
     }
 
+exit:
     /* Cleanup */
-    free(cpy);
+    amxd_path_clean(&reference_obj_path);
     amxc_var_clean(&ref_values);
 }
 
+static cstring_t bulkdata_replace_search_expr(const char* name, const char* reference, const char* path_from_get_resp, bool ref_is_object) {
+    const char* param = NULL;
+    amxd_path_t ref_path;
+    amxd_path_t get_path;
+    amxc_string_t result;
+    uint32_t offset = 0;
+    uint32_t depth = 0;
+    cstring_t result_str = NULL;
+
+    amxd_path_init(&ref_path, reference);
+    amxd_path_init(&get_path, path_from_get_resp);
+    amxc_string_init(&result, 0);
+    amxc_string_setf(&result, "%s.", name);
+
+    when_null(reference, exit);
+    when_null(path_from_get_resp, exit);
+    when_str_empty(name, exit);
+
+    // Check if path is search expression
+    when_false(amxd_path_get_type(&ref_path) == amxd_path_search, exit);
+
+    // Skip index 0, because this is never a search expression
+    depth = amxd_path_get_depth(&ref_path);
+    for(uint32_t i = 1; i < (depth + 1); i++) {
+        char* sub_path = amxd_path_get_at(&ref_path, i);
+        if(sub_path == NULL) {
+            continue;
+        }
+
+        if((sub_path[0] == '*') || (sub_path[0] == '[')) {
+            char* index = amxd_path_get_at(&get_path, i - offset);
+
+            amxc_string_appendf(&result, "%s", index);
+            // When a wildcard is found, the dot that follows is seen as a separate path element
+            offset++;
+            free(index);
+        }
+        free(sub_path);
+    }
+
+    param = amxd_path_get_param(&get_path);
+    if((true == ref_is_object) && (param != NULL)) {
+        amxc_string_appendf(&result, "%s", param);
+    }
+
+    amxc_string_trimr(&result, bulkdata_utils_is_dot);
+    result_str = strdup(amxc_string_get(&result, 0));
+
+exit:
+    amxc_string_clean(&result);
+    amxd_path_clean(&ref_path);
+    amxd_path_clean(&get_path);
+    return result_str;
+}
+
+static cstring_t bulkdata_format_name_for_object(const char* name, const char* path_from_get_resp, bool ref_is_object) {
+    cstring_t result_str = NULL;
+    amxc_string_t result;
+    amxd_path_t get_path;
+
+    amxc_string_init(&result, 0);
+    amxc_string_setf(&result, "%s.", (name != NULL) ? name : "");
+    amxd_path_init(&get_path, path_from_get_resp);
+
+    when_false(ref_is_object, exit);
+    when_str_empty(name, exit);
+    when_null(path_from_get_resp, exit);
+
+    amxc_string_appendf(&result, "%s", amxd_path_get_param(&get_path));
+    result_str = strdup(amxc_string_get(&result, 0));
+
+exit:
+    amxc_string_clean(&result);
+    amxd_path_clean(&get_path);
+    return result_str;
+}
+
+static cstring_t bulkdata_generate_report_reference_name(const char* name, const char* reference, const char* path_from_get_resp, bool ref_is_object) {
+    cstring_t result_str = NULL;
+
+    // Reference is wildcard
+    result_str = bulkdata_replace_search_expr(name, reference, path_from_get_resp, ref_is_object);
+    when_true((result_str != NULL), exit);
+
+    // Reference points to an object
+    result_str = bulkdata_format_name_for_object(name, path_from_get_resp, ref_is_object);
+    when_true((result_str != NULL), exit);
+
+    // else
+    if((bulkdata_parameter_refrence_is_wildcard(reference)) || (NULL == name)) {
+        result_str = strdup(path_from_get_resp);
+    } else {
+        result_str = strdup(name);
+    }
+
+exit:
+    return result_str;
+}
+
 static void bulkdata_retrieve_parameter_csv(amxd_object_t* parameter, amxc_var_t* csv) {
-    SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
-    const cstring_t name = bulkdata_parameter_get_name(parameter);
-    const cstring_t reference = bulkdata_parameter_get_refrence(parameter);
-    char* cpy = NULL;
-    char* root_object = NULL;
+    const cstring_t name = NULL;
+    const cstring_t reference = NULL;
     amxc_var_t ref_values;
+    amxd_path_t reference_obj_path;
+    int ret = -1;
 
     amxc_var_init(&ref_values);
+
+    when_null_trace(parameter, exit, ERROR, "Parameter is NULL");
+    SAH_TRACEZ_INFO(ME, "Start listening parameter %s", amxd_object_get_name(parameter, AMXD_OBJECT_NAMED));
+    name = bulkdata_parameter_get_name(parameter);
+    reference = bulkdata_parameter_get_reference(parameter);
     when_null(reference, exit);
+    // get the reference object path
+    amxd_path_init(&reference_obj_path, reference);
 
-    /* Get object path with the '.' */
-    cpy = strdup(reference);
-    when_null(cpy, exit);
+    when_failed_trace(bulkdata_profile_acl_check_permission(parameter), exit, ERROR, "ACL check failed for %s", reference);
 
-    root_object = strtok(cpy, ".");
-    SAH_TRACEZ_INFO(ME, "root_object = %s", root_object);
-
-    /* Get bus ctx */
-    amxb_bus_ctx_t* ctx = amxb_be_who_has(root_object);
-    SAH_TRACEZ_INFO(ME, "Bus ctx is %s", ctx ? "not null" : "null");
-
-    /* Get value */
     /* Set depth to 0 if reference is a parameter, -1 is it's an object */
     bool ref_is_object = (reference[strlen(reference) - 1] == '.');
-    amxb_get(ctx, reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    ret = amxb_get(amxb_be_who_has_ex(amxd_path_get(&reference_obj_path, AMXD_OBJECT_TERMINATE), true), reference, ref_is_object ? INT32_MAX : 0, &ref_values, 3);
+    when_failed_trace(ret, exit, ERROR, "Unable to get value for %s", reference);
+
     amxc_var_for_each(ref_value, amxc_var_get_first(&ref_values)) {
         const char* key = amxc_var_key(ref_value);
-        SAH_TRACEZ_INFO(ME, "key = %s", key);
+        SAH_TRACEZ_INFO(ME, "Fetch data for key = %s", key);
         amxc_var_for_each(ref_param, ref_value) {
             amxc_var_t* entry = NULL;
             const cstring_t key_param = NULL;
             cstring_t value = NULL;
             const cstring_t type = NULL;
+            cstring_t formatted_name = NULL;
             amxc_string_t key_param_str;
+
             amxc_string_init(&key_param_str, 0);
             amxc_string_setf(&key_param_str, "%s%s", key, amxc_var_key(ref_param));
 
             /* Replace reference by name */
-            if(name && *name) {
-                bulkdata_replace_with_name(name, reference, &key_param_str);
-            }
+            formatted_name = bulkdata_generate_report_reference_name(name, reference, amxc_string_get(&key_param_str, 0), ref_is_object);
 
             /* Extract key + value and add it in the report */
             key_param = amxc_string_get(&key_param_str, 0);
             value = amxc_var_dyncast(cstring_t, ref_param);
             type = types[amxc_var_type_of(ref_param)];
-            SAH_TRACEZ_INFO(ME, "%s = %s | %s", key_param, value, type);
+            SAH_TRACEZ_NOTICE(ME, "\tentry %s : %s = %s | %s", amxc_string_get(&key_param_str, 0), formatted_name, value, type);
 
             entry = amxc_var_add_key(amxc_htable_t, csv, key_param, NULL);
             amxc_var_add_key(cstring_t, entry, "value", value);
             amxc_var_add_key(cstring_t, entry, "type", type);
-            amxc_var_add_key(cstring_t, entry, "paramName", name);
+            amxc_var_add_key(cstring_t, entry, "paramName", formatted_name);
 
             /* Cleanup */
             amxc_string_clean(&key_param_str);
             free(value);
+            free(formatted_name);
         }
     }
 
 exit:
     /* Cleanup */
-    free(cpy);
+    amxd_path_clean(&reference_obj_path);
     amxc_var_clean(&ref_values);
 }
 

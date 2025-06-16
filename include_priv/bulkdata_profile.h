@@ -82,6 +82,7 @@ const cstring_t bulkdata_profile_get_file_transfer_url(amxd_object_t* profile);
 const cstring_t bulkdata_profile_get_file_transfer_username(amxd_object_t* profile);
 const cstring_t bulkdata_profile_get_file_transfer_password(amxd_object_t* profile);
 const cstring_t bulkdata_profile_get_control_file_format(amxd_object_t* profile);
+const cstring_t bulkdata_profile_get_controller(amxd_object_t* profile);
 void bulkdata_start_collection_profiles(void);
 void bulkdata_stop_collection_profiles(void);
 void bulkdata_start_profile(amxd_object_t* object);

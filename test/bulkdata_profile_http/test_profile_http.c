@@ -80,6 +80,8 @@ int test_http_profile_setup(UNUSED void** state) {
     const char* odl_device = "../common/test_device.odl";
     const char* odl_mqtt = "../common/tr181-mqtt.odl";
     const char* odl_deviceInfo = "../common/tr181-deviceInfo.odl";
+    static const char* la_definition = "../common/tr181-localagent_definition.odl";
+    static const char* la_defaults = "../common/tr181-localagent_mtp_enabled.odl";
     amxo_parser_t* parser = NULL;
 
     test_setup(NULL);
@@ -90,6 +92,10 @@ int test_http_profile_setup(UNUSED void** state) {
     assert_int_equal(amxo_parser_parse_file(parser, odl_device, amxd_dm_get_root(mock_get_dm())), 0);
     assert_int_equal(amxo_parser_parse_file(parser, odl_mqtt, amxd_dm_get_root(mock_get_dm())), 0);
     assert_int_equal(amxo_parser_parse_file(parser, odl_deviceInfo, amxd_dm_get_root(mock_get_dm())), 0);
+    assert_int_equal(amxo_parser_parse_file(parser, la_definition, amxd_dm_get_root(mock_get_dm())), 0);
+    assert_int_equal(amxo_parser_parse_file(parser, la_defaults, amxd_dm_get_root(mock_get_dm())), 0);
+    amxc_var_add_key(bool, &parser->config, "acl_check_enabled", true);
+    amxc_var_add_key(cstring_t, &parser->config, "acl_dir", "/cfg/etc/acl");
     return 0;
 }
 

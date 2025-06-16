@@ -93,3 +93,21 @@ amxd_dm_t* mock_get_dm(void) {
 CONSTRUCTOR static void mock_expr_functions_init(void) {
     amxp_expr_add_value_fn("search_path", mock_search_path);
 }
+
+int __wrap_amxa_get(UNUSED amxb_bus_ctx_t* bus_ctx, const char* object, UNUSED const char* acl, UNUSED int32_t depth, UNUSED amxc_var_t* ret, UNUSED int timeout) {
+    printf("Mock amxa_get called for object %s\n", object);
+    fflush(stdout);
+    return 0;
+}
+
+int __wrap_amxc_ts_now(amxc_ts_t* tsp) {
+    fflush(stdout);
+
+    if(tsp == NULL) {
+        return -1;
+    }
+    tsp->sec = 1747901699;
+    tsp->nsec = 331141585;
+    tsp->offset = 0;
+    return 0;
+}

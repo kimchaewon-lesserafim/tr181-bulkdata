@@ -70,4 +70,7 @@
 
 amxd_dm_t* mock_get_dm(void);
 
+int __wrap_amxa_get(amxb_bus_ctx_t* bus_ctx, const char* object, const char* acl, int32_t depth, amxc_var_t* ret, int timeout);
+int __wrap_amxc_ts_now(amxc_ts_t* tsp);
+
 #endif // __MOCK_H__

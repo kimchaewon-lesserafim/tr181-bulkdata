@@ -126,3 +126,7 @@ clean_and_exit:
     gzclose(file);
     return -1;
 }
+
+int bulkdata_utils_is_dot(int c) {
+    return (c == '.') ? 1 : 0;
+}
