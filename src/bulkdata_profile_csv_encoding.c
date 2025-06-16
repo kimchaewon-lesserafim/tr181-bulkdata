@@ -153,15 +153,6 @@ static void bulkdata_escape_string(amxc_string_t* str, cstring_t escape_characte
     amxc_string_setf(&replacement, "%s\"", escape_character);
     amxc_string_replace(str, "\"", amxc_string_get(&replacement, 0), UINT32_MAX);
 
-    amxc_string_setf(&replacement, "%s\\", escape_character);
-    amxc_string_replace(str, "\\", amxc_string_get(&replacement, 0), UINT32_MAX);
-
-    amxc_string_setf(&replacement, "%s@", escape_character);
-    amxc_string_replace(str, "@", amxc_string_get(&replacement, 0), UINT32_MAX);
-
-    amxc_string_setf(&replacement, "%s/", escape_character);
-    amxc_string_replace(str, "/", amxc_string_get(&replacement, 0), UINT32_MAX);
-
     amxc_string_clean(&replacement);
 }
 
